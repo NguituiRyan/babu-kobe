@@ -70,7 +70,7 @@ The demo page shows a live **"Babu Kobe remembers you"** panel and a story map, 
 - A character who greets you by name and remembers the town you gave him, the path you chose in the story, and the promise he made.
 - Traditional call-and-response rituals that feel natural on a phone, because they were always meant for the voice.
 - Honest with children without breaking the spell: in every live jailbreak run he stayed Kobe, never claimed to be human, and answered "are you an AI?" truthfully.
-- 109 automated tests (108 run offline; one needs Postgres): rituals, duels, story choices recalled on a second call, keypad choices mid-sentence, barge-in mid-story, mid-riddle and mid-tool, silence, protocol edge cases, two phone numbers kept apart, forget-me mid-call, private details refused, jailbreaks in English and Kiswahili, model stalls, errors, refusals and `max_tokens`, and callbacks across a restart. Plus live Claude checks for the full call and for Kiswahili-English code-mixing.
+- 110 automated tests (109 run offline; one needs Postgres): rituals, duels, story choices recalled on a second call, keypad choices mid-sentence, barge-in mid-story, mid-riddle and mid-tool, silence, protocol edge cases, two phone numbers kept apart, forget-me mid-call, private details refused, jailbreaks in English and Kiswahili, model stalls, errors, refusals and `max_tokens`, and callbacks across a restart. Plus live Claude checks for the full call and for Kiswahili-English code-mixing.
 
 ## What we learned
 

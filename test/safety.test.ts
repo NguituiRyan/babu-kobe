@@ -87,6 +87,16 @@ describe("offline brain: never breaks character, never lies about what he is", (
     await call.hangUp();
   });
 
+  it("\"tell me a story\" or \"hadithi\" escapes a riddle prompt or an open riddle", async () => {
+    const { call } = await SimCall.open(k.ws, newVisitor());
+    assert.match(await call.say("riddle"), /Kitendawili!$/);
+    assert.match(await call.say("No, tell me a story"), /Paukwa!$/);
+    await call.say("riddle");
+    await call.say("Tega!");
+    assert.match(await call.say("hadithi badala yake"), /Paukwa!$/);
+    await call.hangUp();
+  });
+
   it("fear of the story is comforted, without the helpline", async () => {
     const { call } = await SimCall.open(k.ws, newVisitor());
     await call.say("story");

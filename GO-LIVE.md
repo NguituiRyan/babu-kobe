@@ -2,7 +2,7 @@
 
 Starts when **Ryan has an upgraded Twilio account with credit** (the $25 promo code redeemed while upgrading). Ends at **ready to submit** on Devpost. Deadline: Tue 26 Jan 2027, 04:00 Nairobi time; the line must stay callable until Wed 17 Feb 04:00.
 
-Everything that could be done without Twilio is done: 108 offline tests (plus one Postgres test), a live Claude smoke test and a Kiswahili code-mixing test pass, the deploy zip and `DEPLOY.md` are ready. What is left is wiring, real calls and the video.
+Everything that could be done without Twilio is done: 109 offline tests (plus one Postgres test), a live Claude smoke test and a Kiswahili code-mixing test pass, the deploy zip and `DEPLOY.md` are ready. What is left is wiring, real calls and the video.
 
 **Who:** Ryan does anything that spends money, accepts terms, holds credentials or changes account settings. Claude does configuration once the credentials are in `.env` or the App Service settings, plus checks and docs. Times are rough.
 
