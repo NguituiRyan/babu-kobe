@@ -22,6 +22,8 @@ export interface CallState {
   forgotten: boolean;
   endRequested: { reason: string } | null;
   lastTool: string | null;
+  /** What the last tool returned, so the offline brain can finish a step Claude started. */
+  lastResult: { name: string; data: Record<string, unknown>; speak?: string } | null;
   startedAt: number;
 }
 

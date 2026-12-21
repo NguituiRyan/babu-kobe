@@ -4,6 +4,11 @@
 // runs tools, and falls back to the offline brain for any turn where the
 // Claude API fails, so the line never goes silent.
 //
+// Silence is never left to chance either: a short in-character filler plays
+// when Claude is slow or starts a tool before speaking, tools that produce
+// speech (a riddle, a story chapter) are read aloud the moment they return,
+// and a caller who goes quiet gets a gentle nudge, then a warm goodbye.
+//
 // The Claude conversation is append-only: assistant turns are pushed exactly
 // as returned (thinking blocks included) and never edited or trimmed. What the
 // caller actually heard before an interruption goes into the *next* user turn.
@@ -13,12 +18,13 @@ import { config } from "../config.ts";
 import type { Bus } from "../events.ts";
 import { CHAPTERS } from "../game/story.ts";
 import { DEFAULT_TZ, zonedParts } from "../game/when.ts";
-import { echoable, isAbort, type ContentBlockParam, type Llm, type LlmStream, type MessageParam, type ToolResultBlockParam, type ToolUseBlock } from "../agent/llm.ts";
+import { echoable, type ContentBlockParam, type Llm, type LlmStream, type MessageParam, type ToolResultBlockParam, type ToolUseBlock } from "../agent/llm.ts";
 import { OfflineBrain, type TurnInput } from "../agent/offline.ts";
 import type { CallHost, CallState } from "../kobe/call.ts";
+import { bedtimeGoodbye, nudgeLine, refusalSteer, sleepyGoodbye, thinkingFiller, toolFiller, unheardRest } from "../kobe/lines.ts";
 import { addNote, greetingFor, memoryBrief, memoryView, pendingCallback } from "../kobe/memory.ts";
 import { SYSTEM_PROMPT, contextBlock } from "../kobe/persona.ts";
-import { TOOL_DEFS, runTool } from "../kobe/tools.ts";
+import { TOOL_DEFS, runTool, type ToolResult } from "../kobe/tools.ts";
 import { newMemory, type CallbackJob, type Lang, type Store } from "../store/types.ts";
 import type { Channel } from "../view.ts";
 import type { InboundMessage, OutboundMessage } from "./protocol.ts";
@@ -39,7 +45,22 @@ export interface SessionDeps {
   clock: () => Date;
   /** Pace of the offline brain's words (ms per word). */
   wordDelayMs?: number;
+  /** No sign of life from Claude by then: the offline brain answers. */
   firstWordTimeoutMs?: number;
+  /** Claude's stream went quiet this long mid-turn: give up on it. */
+  stallTimeoutMs?: number;
+  /** Nothing heard this long into a Claude turn: say "Hmm..." (0 = off). */
+  fillerAfterMs?: number;
+  /** Caller quiet this long after Kobe finishes: a nudge (0 = off). */
+  idleNudgeMs?: number;
+  /** Still quiet this long after the nudge: goodbye and hang up. */
+  idleGoodbyeMs?: number;
+  /** Guess at how long Kobe's words take to play (ms per character; 0 = instant). */
+  speechMsPerChar?: number;
+  /** After this long, Kobe says goodnight at the next turn (0 = never). */
+  maxCallMs?: number;
+  /** Asked before every Claude turn; false = the offline brain answers this turn (daily budget). */
+  allowClaude?: () => boolean;
 }
 
 /** Everything the server knows about a call before Kobe says a word. */
@@ -61,7 +82,11 @@ const MAX_ROUNDS = 5;
 const MAX_CLAUDE_TURNS = 80;
 const WRAP_UP_AFTER_MS = 9 * 60_000;
 
-type ClaudeOutcome = { status: "ok" } | { status: "aborted" } | { status: "failed"; spoken: string; reset: boolean };
+type ClaudeOutcome =
+  | { status: "ok" }
+  | { status: "aborted" }
+  /** `spoken` = everything the line said this turn; `substantive` = Claude itself spoke (not only a filler). */
+  | { status: "failed"; spoken: string; substantive: boolean; toolsRan: boolean; reset: boolean };
 
 export class KobeSession implements CallHost {
   state!: CallState;
@@ -75,16 +100,28 @@ export class KobeSession implements CallHost {
   private running = false;
   private again = false;
   private aborted = false;
+  /** A new prompt cut the turn short (rather than an interrupt message). */
+  private preempted = false;
+  private interruptedThisTurn = false;
   private ended = false;
   private current: LlmStream | null = null;
   private dtmf = "";
   private pendingJob: CallbackJob | null = null;
   private endTimer: NodeJS.Timeout | null = null;
+  private idleTimer: NodeJS.Timeout | null = null;
+  /** 0: the next silence gets a nudge; 1: the next one gets a goodbye. */
+  private idleStage = 0;
+  private direction: "inbound" | "outbound" = "inbound";
+  /** What the caller heard last (for the offline brain). */
   private lastKobe = "";
+  /** Everything Kobe last tried to say, and what the caller missed of it after a barge-in. */
+  private lastFull = "";
+  private unheard: string | null = null;
   private greeting = "";
   private claudeTurns = 0;
   private wrapUpSent = false;
   private recentLines: string[] = [];
+  private seenInfo = new Set<string>();
 
   constructor(private deps: SessionDeps) {
     this.store = deps.store;
@@ -92,6 +129,15 @@ export class KobeSession implements CallHost {
 
   now() {
     return this.deps.clock();
+  }
+
+  get memoryKey(): string | null {
+    return this.state?.memory.key ?? null;
+  }
+
+  /** Timers still waiting (for tests: none may outlive the call). */
+  get timersPending(): number {
+    return [this.endTimer, this.idleTimer].filter(Boolean).length;
   }
 
   // ------------------------------------------------------------------ lifecycle
@@ -109,10 +155,11 @@ export class KobeSession implements CallHost {
 
   private async start(setup: CallSetup) {
     const now = this.now();
+    this.direction = setup.direction;
     const stored = await this.store.getMemory(setup.memoryKey);
     // Greet from memory as it was before this call.
     this.greeting = setup.greeting || greetingFor(stored, { returning: Boolean(stored && stored.calls > 0), callback: setup.answeringCallback, lang: stored?.lang });
-    this.lastKobe = this.greeting;
+    this.lastKobe = this.lastFull = this.greeting;
     this.pendingJob = setup.answeringCallback ? null : pendingCallback(await this.store.jobsFor(setup.memoryKey));
     const memory = stored ?? newMemory(setup.memoryKey, now);
     const tz = setup.tz ?? memory.tz ?? DEFAULT_TZ;
@@ -133,24 +180,29 @@ export class KobeSession implements CallHost {
       forgotten: false,
       endRequested: null,
       lastTool: null,
+      lastResult: null,
       startedAt: Date.now(),
     };
     if (setup.answeringCallback) addNote(memory, `you called them back as promised: "${setup.answeringCallback.promise.replace(/^to\s+/i, "")}"`);
     await this.saveMemory();
+    if (this.ended) return;
     this.emit({ type: "call", callId: setup.callId, state: "started", channel: setup.channel, direction: setup.direction, callback: Boolean(setup.answeringCallback) });
     if (setup.sendGreeting) this.deps.transport.send({ type: "text", token: this.greeting, last: true });
     this.emit({ type: "transcript", callId: setup.callId, speaker: "kobe", text: this.greeting });
     this.remember("Kobe", this.greeting);
+    this.armIdle(this.greeting);
   }
 
   close() {
     if (this.ended) return;
     this.ended = true;
     this.abortTurn();
+    this.clearIdle();
     if (this.endTimer) clearTimeout(this.endTimer);
+    this.endTimer = null;
     if (this.state) {
       const secs = Math.round((Date.now() - this.state.startedAt) / 1000);
-      this.emit({ type: "call", callId: this.state.callId, state: "ended", channel: this.state.channel, direction: "inbound", callback: Boolean(this.state.answeringCallback) });
+      this.emit({ type: "call", callId: this.state.callId, state: "ended", channel: this.state.channel, direction: this.direction, callback: Boolean(this.state.answeringCallback) });
       if (secs > 0) console.log(`[call ${this.state.callId}] ended after ${secs}s`);
     }
   }
@@ -166,8 +218,9 @@ export class KobeSession implements CallHost {
     if (this.ended || !this.state) return;
     switch (msg.type) {
       case "prompt": {
-        if (msg.last === false) return; // a partial transcript
-        const text = msg.voicePrompt.trim().slice(0, 600);
+        this.callerActive();
+        if (msg.last === false) return; // a partial transcript: they are still talking
+        const text = msg.voicePrompt.replace(/\s+/g, " ").trim().slice(0, 600);
         if (!text) return;
         this.emit({ type: "transcript", callId: this.state.callId, speaker: "caller", text });
         this.remember("Caller", text);
@@ -175,23 +228,58 @@ export class KobeSession implements CallHost {
         return void this.kick(true);
       }
       case "interrupt": {
+        this.callerActive();
         const heard = (msg.utteranceUntilInterrupt ?? "").trim();
-        this.notes.push(heard ? `[You were interrupted. The caller only heard: "${heard}"]` : "[You were interrupted before the caller heard your reply.]");
+        const rest = heard ? unheardRest(this.lastFull, heard) : null;
+        this.unheard = rest;
+        this.notes.push(
+          heard
+            ? `[You were interrupted. The caller only heard: "${heard}"${rest ? `. They did not hear the rest, starting: "${rest.slice(0, 160)}"` : ""}]`
+            : "[You were interrupted before the caller heard your reply.]",
+        );
+        this.interruptedThisTurn = true;
         if (this.running) this.abortTurn();
         if (heard) this.lastKobe = heard;
         return;
       }
       case "dtmf": {
+        this.callerActive();
         if (!/^[0-9*#]$/.test(msg.digit)) return;
         // Kobe's keypad game is single keys (1 or 2), so each press is handled at once.
         this.dtmf = msg.digit;
         return void this.flushDtmf();
       }
       case "error":
-        console.warn(`[call ${this.state.callId}] error from the line: ${msg.description}`);
+        console.warn(`[call ${this.state.callId}] error from the line: ${msg.description.slice(0, 200)}`);
         return;
+      case "info":
+        return this.info(msg as { name?: unknown; value?: unknown });
       default:
         return;
+    }
+  }
+
+  /**
+   * Info events (with `events="speaker-events"` in the TwiML). The exact shape
+   * is logged the first time each name is seen; anything unknown is ignored.
+   */
+  private info(msg: { name?: unknown; value?: unknown }) {
+    const name = String(msg.name ?? "");
+    const raw = msg.value;
+    const on = raw === true || raw === "on" || raw === "true" || raw === "started";
+    if (name && !this.seenInfo.has(name)) {
+      this.seenInfo.add(name);
+      console.log(`[call ${this.state.callId}] info ${name}=${JSON.stringify(raw)}`);
+    }
+    if (name === "clientSpeaking" && on) return this.callerActive();
+    if (name === "agentSpeaking" && !on) {
+      // Kobe's audio really finished: hang up now if he said goodbye, or restart the silence clock.
+      if (this.state.endRequested && this.endTimer) {
+        clearTimeout(this.endTimer);
+        this.endTimer = null;
+        return this.endNow();
+      }
+      if (this.idleTimer) this.armIdle("");
     }
   }
 
@@ -241,6 +329,7 @@ export class KobeSession implements CallHost {
 
   async scheduleCallback(input: { dueAt: Date; promise: string }) {
     if (!this.state.callbackRoute) throw new Error("no route");
+    if (this.state.forgotten) throw new Error("This caller asked to be forgotten, so there is nobody to call back.");
     const job = await this.deps.scheduler.schedule({
       memoryKey: this.state.memory.key,
       route: this.state.callbackRoute,
@@ -274,8 +363,77 @@ export class KobeSession implements CallHost {
     await this.pushMemory();
   }
 
+  /**
+   * "Forget me" pressed on the web page while this call is live. The stored
+   * memory is already gone; from now on this call saves nothing, so a name,
+   * a town or a story choice said afterwards is not written back.
+   */
+  forgetFromOutside() {
+    if (!this.state || this.ended || this.state.forgotten) return;
+    this.state.memory = newMemory(this.state.memory.key, this.now(), this.state.lang);
+    this.state.forgotten = true;
+    this.state.activeRiddle = null;
+    this.state.lastRiddle = null;
+    this.pendingJob = null;
+    this.notes.push("[Everything you remembered about this caller was just erased at their family's request. You know nothing about them now: not their name, their towns or the story. Do not use anything said earlier in this call, and do not try to remember anything new.]");
+  }
+
   requestEnd(reason: string) {
     this.state.endRequested = { reason };
+  }
+
+  // ------------------------------------------------------------------ silence
+
+  /** The caller is speaking or pressing keys: the silence clock starts over. */
+  private callerActive() {
+    this.idleStage = 0;
+    this.clearIdle();
+  }
+
+  private clearIdle() {
+    if (this.idleTimer) clearTimeout(this.idleTimer);
+    this.idleTimer = null;
+  }
+
+  /** How long `text` will take to play on the line (a rough guess). */
+  private playMs(text: string) {
+    return Math.round(text.length * (this.deps.speechMsPerChar ?? config.call.speechMsPerChar));
+  }
+
+  /** Starts the silence clock, counting from when `justSaid` should finish playing. */
+  private armIdle(justSaid: string) {
+    const nudge = this.deps.idleNudgeMs ?? config.call.idleNudgeMs;
+    this.clearIdle();
+    if (!nudge || this.ended || !this.state || this.state.endRequested) return;
+    const wait = (this.idleStage === 0 ? nudge : (this.deps.idleGoodbyeMs ?? config.call.idleGoodbyeMs)) + this.playMs(justSaid);
+    this.idleTimer = setTimeout(() => this.onIdle(), wait);
+    this.idleTimer.unref?.();
+  }
+
+  private onIdle() {
+    this.idleTimer = null;
+    if (this.ended || this.running || this.pending.length || this.state.endRequested) return;
+    if (this.idleStage === 0) {
+      this.idleStage = 1;
+      const line = nudgeLine(this.state);
+      this.sayLine(line);
+      this.notes.push(`[The caller was quiet for a while, so you said: "${line}"]`);
+      this.armIdle(line);
+      return;
+    }
+    const line = sleepyGoodbye(this.state);
+    this.sayLine(line);
+    this.notes.push(`[The caller stayed quiet, so you said goodbye: "${line}"]`);
+    this.requestEnd("caller went quiet");
+    this.scheduleEnd(line);
+  }
+
+  /** A whole line from the server itself (not from a brain): nudges and goodbyes. */
+  private sayLine(line: string) {
+    this.deps.transport.send({ type: "text", token: line, last: true });
+    this.flushTranscript(line, false);
+    this.lastKobe = this.lastFull = line;
+    this.unheard = null;
   }
 
   // ------------------------------------------------------------------ turns
@@ -287,11 +445,15 @@ export class KobeSession implements CallHost {
 
   private async kick(preempt: boolean) {
     if (this.running) {
-      if (preempt) this.abortTurn();
+      if (preempt) {
+        this.preempted = true;
+        this.abortTurn();
+      }
       this.again = true;
       return;
     }
     this.running = true;
+    this.clearIdle();
     try {
       do {
         this.again = false;
@@ -300,24 +462,38 @@ export class KobeSession implements CallHost {
     } finally {
       this.running = false;
     }
+    this.armIdle(this.lastFull);
   }
 
   private async runTurn() {
     const inputs = this.pending.splice(0);
     const notes = this.notes.splice(0);
     this.aborted = false;
-    if (!this.wrapUpSent && Date.now() - this.state.startedAt > WRAP_UP_AFTER_MS) {
+    this.preempted = false;
+    this.interruptedThisTurn = false;
+    this.state.lastTool = null;
+    this.state.lastResult = null;
+    const elapsed = Date.now() - this.state.startedAt;
+    const maxMs = this.deps.maxCallMs ?? Math.max(0, config.limits.maxCallSeconds * 1000 - 45_000);
+    if (maxMs && elapsed > maxMs && !this.state.endRequested) {
+      const line = bedtimeGoodbye(this.state);
+      this.sayLine(line);
+      this.requestEnd("call time limit");
+      return this.afterTurn();
+    }
+    if (!this.wrapUpSent && elapsed > WRAP_UP_AFTER_MS) {
       this.wrapUpSent = true;
       notes.push("<system_note>About nine minutes have passed. It is nearly bedtime: finish what you are doing and start a warm goodbye.</system_note>");
     }
     const llm = this.deps.llm;
-    if (llm && this.claudeTurns < MAX_CLAUDE_TURNS) {
+    if (llm && this.claudeTurns < MAX_CLAUDE_TURNS && (this.deps.allowClaude?.() ?? true)) {
       this.claudeTurns++;
       const outcome = await this.claudeTurn(llm, inputs, notes);
       if (outcome.status !== "failed") return this.afterTurn();
       if (this.aborted || this.ended) return;
       // Claude could not answer: the offline brain speaks this turn instead.
-      const backup = await this.offlineTurn(outcome.spoken ? [{ kind: "resume" }] : inputs, outcome.spoken);
+      const resume = outcome.substantive || outcome.toolsRan;
+      const backup = await this.offlineTurn(resume ? [{ kind: "resume", spoke: outcome.substantive }] : inputs, outcome.spoken);
       if (outcome.reset) {
         this.messages = [];
         this.freshConversation = true;
@@ -328,6 +504,7 @@ export class KobeSession implements CallHost {
       this.backupNote = `<system_note>The line was unclear for a moment, so your last reply was spoken by a simple backup voice.${backup.tools.length ? ` Tools it used: ${backup.tools.join("; ")}.` : ""} Carry on naturally from what was said.</system_note>`;
       return this.afterTurn();
     }
+    // Offline only. Notes are for Claude; the offline brain reads the game state instead.
     await this.offlineTurn(inputs, "");
     this.afterTurn();
   }
@@ -335,6 +512,7 @@ export class KobeSession implements CallHost {
   /** One caller turn with Claude: up to MAX_ROUNDS model requests with tool calls between them. */
   private async claudeTurn(llm: Llm, inputs: TurnInput[], notes: string[]): Promise<ClaudeOutcome> {
     const transport = this.deps.transport;
+    const lang = () => this.state.lang;
     const blocks: ContentBlockParam[] = [];
     if (this.freshConversation) {
       blocks.push({ type: "text", text: this.contextText() });
@@ -346,22 +524,70 @@ export class KobeSession implements CallHost {
     for (const i of inputs) blocks.push({ type: "text", text: inputText(i) });
     this.appendUser(blocks);
 
-    let spokenTurn = "";
+    let spoken = ""; // everything the line said this turn
+    let substantive = false; // Claude's own words (or a tool's read-aloud), not only a filler
+    let toolsRan = false;
+    let open = false; // an utterance is streaming and has not been closed with last:true
+    let unreported: string[] = []; // fillers said that Claude has not been told about yet
+    const live = () => !this.aborted && !this.ended;
+    const send = (token: string) => {
+      transport.send({ type: "text", token, last: false });
+      open = true;
+    };
+    const closeLine = () => {
+      if (open && !this.ended) transport.send({ type: "text", token: "", last: true });
+      open = false;
+    };
+    const filler = (line: string) => {
+      if (!live() || spoken.trim()) return;
+      send(`${line} `);
+      spoken = line;
+      unreported.push(line);
+    };
+    const fillerMs = this.deps.fillerAfterMs ?? config.llm.fillerAfterMs;
+    const thinking = fillerMs > 0 ? setTimeout(() => filler(thinkingFiller(lang())), fillerMs) : null;
+    thinking?.unref?.();
+
+    const finish = (outcome: ClaudeOutcome): ClaudeOutcome => {
+      if (thinking) clearTimeout(thinking);
+      if (outcome.status === "aborted") {
+        this.flushTranscript(spoken, true);
+        if (spoken.trim()) {
+          this.lastFull = spoken;
+          if (this.preempted && !this.interruptedThisTurn && substantive) {
+            this.notes.push(`[The caller spoke while you were still talking. Before that you had said: "${spoken.trim().slice(-300)}"]`);
+          }
+        }
+      }
+      return outcome;
+    };
+
     for (let round = 0; round < MAX_ROUNDS; round++) {
       let segment = "";
       let timedOut = false;
       const stream = llm.stream({ system: SYSTEM_PROMPT, tools: TOOL_DEFS, messages: this.messages });
       this.current = stream;
-      const watchdog = setTimeout(() => {
+      const giveUp = () => {
         timedOut = true;
         stream.abort();
-      }, this.deps.firstWordTimeoutMs ?? config.llm.firstWordTimeoutMs);
-      stream.onActivity(() => clearTimeout(watchdog));
-      stream.onText((delta) => {
+      };
+      let watchdog = setTimeout(giveUp, this.deps.firstWordTimeoutMs ?? config.llm.firstWordTimeoutMs);
+      const feed = () => {
         clearTimeout(watchdog);
-        if (this.aborted || this.ended) return;
+        watchdog = setTimeout(giveUp, this.deps.stallTimeoutMs ?? config.llm.stallTimeoutMs);
+      };
+      stream.onActivity((toolName) => {
+        feed();
+        // A tool call is starting and nothing has been said yet: speak a filler so the line is not silent.
+        if (toolName) filler(toolFiller(toolName, lang()));
+      });
+      stream.onText((delta) => {
+        feed();
+        if (!live()) return;
+        if (thinking) clearTimeout(thinking);
         segment += delta;
-        transport.send({ type: "text", token: delta, last: false });
+        if (delta.trim()) substantive = true;
+        send(delta);
       });
 
       let result;
@@ -370,43 +596,44 @@ export class KobeSession implements CallHost {
       } catch (err) {
         clearTimeout(watchdog);
         this.current = null;
-        spokenTurn = join(spokenTurn, segment);
-        if ((this.aborted || this.ended) && !timedOut) {
-          this.flushTranscript(spokenTurn, true);
-          if (spokenTurn) this.lastKobe = spokenTurn;
-          return { status: "aborted" };
-        }
+        spoken = join(spoken, segment);
+        if ((this.aborted || this.ended) && !timedOut) return finish({ status: "aborted" });
+        closeLine();
         const status = (err as { status?: number }).status;
-        console.error(`[call ${this.state.callId}] Claude ${timedOut ? "was too slow" : "failed"}${status ? ` (HTTP ${status})` : ""}: ${(err as Error).message?.slice(0, 200)}`);
+        console.error(`[call ${this.state.callId}] Claude ${timedOut ? "went quiet" : "failed"}${status ? ` (HTTP ${status})` : ""}: ${(err as Error).message?.slice(0, 200)}`);
         // A 400 means the conversation itself was refused: start a fresh one next turn.
-        return { status: "failed", spoken: spokenTurn, reset: status === 400 };
+        return finish({ status: "failed", spoken, substantive, toolsRan, reset: status === 400 });
       }
       clearTimeout(watchdog);
       this.current = null;
-      spokenTurn = join(spokenTurn, segment);
+      spoken = join(spoken, segment);
 
       if (result.stopReason === "refusal") {
-        // Declined (after any server-side fallback). Don't echo the declined turn; say something kind instead.
-        let line = "";
-        if (!segment.trim()) {
-          line = this.state.lang === "sw" ? "Aiee, hilo si la kobe mzee. Haya, nikupe kitendawili? Kitendawili!" : "Aiee, that is not for an old tortoise. Come, shall I give you a riddle instead? Kitendawili!";
-          transport.send({ type: "text", token: line, last: false });
-          spokenTurn = join(spokenTurn, line);
-        }
-        this.messages.push({ role: "assistant", content: [{ type: "text", text: join(segment, line) || "Hmm." }] });
+        // Declined (after any server-side fallback). Don't echo the declined turn; steer away kindly.
+        const line = refusalSteer(lang(), Boolean(segment.trim()));
+        if (live()) send(segment.trim() ? ` ${line}` : line);
+        spoken = join(spoken, line);
+        substantive = true;
+        this.messages.push({ role: "assistant", content: [{ type: "text", text: join(segment, line) }] });
         break;
       }
       if (result.stopReason === "max_tokens") {
         // A cut-off turn may hold half a tool call: never run it, never echo it.
         console.warn(`[call ${this.state.callId}] Claude hit max_tokens`);
-        if (!spokenTurn.trim()) return { status: "failed", spoken: "", reset: false };
-        this.messages.push({ role: "assistant", content: [{ type: "text", text: spokenTurn }] });
+        if (!substantive) {
+          closeLine();
+          return finish({ status: "failed", spoken, substantive, toolsRan, reset: false });
+        }
+        this.messages.push({ role: "assistant", content: [{ type: "text", text: spoken }] });
         break;
       }
 
       const content = echoable(result.content);
       if (!content.length) {
-        if (!spokenTurn.trim()) return { status: "failed", spoken: "", reset: false };
+        if (!substantive) {
+          closeLine();
+          return finish({ status: "failed", spoken, substantive, toolsRan, reset: false });
+        }
         break;
       }
       // Keep the assistant turn exactly as returned, thinking blocks included.
@@ -416,39 +643,51 @@ export class KobeSession implements CallHost {
       if (result.stopReason !== "tool_use" || !toolUses.length) break;
 
       // Let the lead-in ("Hmm, let me see...") play while the tools run.
-      if (segment.trim()) transport.send({ type: "text", token: "", last: true });
-      const results: ToolResultBlockParam[] = await Promise.all(
-        toolUses.map(async (tu) => {
-          const r = await this.tool(tu.name, tu.input);
-          return { type: "tool_result", tool_use_id: tu.id, content: r.content, ...(r.ok ? {} : { is_error: true }) } as ToolResultBlockParam;
-        }),
+      closeLine();
+      const ran: { tu: ToolUseBlock; r: ToolResult }[] = [];
+      for (const tu of toolUses) ran.push({ tu, r: await this.tool(tu.name, tu.input) });
+      toolsRan = true;
+      // A riddle or a story chapter is read out at once, word for word: no second model round to wait for.
+      const speech = ran.map((x) => x.r.speak).filter((t): t is string => Boolean(t));
+      if (speech.length && live()) {
+        const text = speech.join(" ");
+        transport.send({ type: "text", token: text, last: true });
+        spoken = join(spoken, text);
+        substantive = true;
+      }
+      const results: ContentBlockParam[] = ran.map(
+        ({ tu, r }) => ({ type: "tool_result", tool_use_id: tu.id, content: r.content, ...(r.ok ? {} : { is_error: true }) }) as ToolResultBlockParam,
       );
+      if (unreported.length) {
+        results.push({ type: "text", text: `[While you were working, the line already said "${unreported.join(" ")}" in your voice. Do not say it again.]` });
+        unreported = [];
+      }
       // tool_use always gets its tool_result, even if the caller barged in meanwhile.
       this.messages.push({ role: "user", content: results });
-      if (this.aborted || this.ended) {
-        this.flushTranscript(spokenTurn, true);
-        return { status: "aborted" };
-      }
-      // Goodbye said and end_call made: no need for another model round.
+      if (this.aborted || this.ended) return finish({ status: "aborted" });
+      // Goodbye said and end_call made, or the tool's words were already read out: the turn is complete.
       if (this.state.endRequested) break;
+      if (speech.length && ran.every((x) => x.r.ok)) break;
     }
 
-    if (this.aborted || this.ended) {
-      this.flushTranscript(spokenTurn, true);
-      return { status: "aborted" };
-    }
-    transport.send({ type: "text", token: "", last: true });
-    this.flushTranscript(spokenTurn, false);
-    if (spokenTurn.trim()) this.lastKobe = spokenTurn;
-    return { status: "ok" };
+    if (this.aborted || this.ended) return finish({ status: "aborted" });
+    closeLine();
+    this.flushTranscript(spoken, false);
+    if (spoken.trim()) this.lastKobe = this.lastFull = spoken;
+    this.unheard = null;
+    return finish({ status: "ok" });
   }
 
   /** A turn spoken by the offline brain. `alreadySaid` is what Claude got out before it failed. */
   private async offlineTurn(inputs: TurnInput[], alreadySaid: string): Promise<{ text: string; tools: string[] }> {
     const tools: string[] = [];
     this.offlineLog = tools;
-    const text = await this.deps.offline.respond(inputs, this, alreadySaid ? join(this.lastKobe, alreadySaid) : this.lastKobe, (name, input) => this.tool(name, input));
+    const text = await this.deps.offline.respond(inputs, this, alreadySaid ? join(this.lastKobe, alreadySaid) : this.lastKobe, (name, input) => this.tool(name, input), {
+      unheard: this.unheard,
+    });
     if (this.aborted || this.ended) return { text: "", tools };
+    this.lastFull = text;
+    this.unheard = null;
     const spoken = await this.speak(text);
     this.flushTranscript(join(alreadySaid, spoken), spoken.length < text.length);
     if (spoken === text) this.lastKobe = text;
@@ -476,14 +715,26 @@ export class KobeSession implements CallHost {
   private afterTurn() {
     this.offlineLog = null;
     if (!this.state.endRequested || this.ended || this.endTimer) return;
-    // Let the goodbye play before handing the call back to Twilio.
-    const wait = Math.min(9000, 1200 + this.lastKobe.length * 55);
+    this.scheduleEnd(this.lastFull);
+  }
+
+  /** Lets the goodbye play, then hands the call back to Twilio. */
+  private scheduleEnd(lastWords: string) {
+    if (this.ended || this.endTimer) return;
+    this.clearIdle();
+    const per = this.deps.speechMsPerChar ?? config.call.speechMsPerChar;
+    const wait = per === 0 || this.deps.wordDelayMs === 0 ? 50 : Math.min(12_000, 1200 + lastWords.length * per);
     this.endTimer = setTimeout(() => {
-      if (this.ended) return;
-      this.deps.transport.send({ type: "end", handoffData: JSON.stringify({ reason: this.state.endRequested?.reason ?? "goodbye" }) });
-      this.close();
-      this.deps.transport.close();
-    }, this.deps.wordDelayMs === 0 ? 50 : wait);
+      this.endTimer = null;
+      this.endNow();
+    }, wait);
+  }
+
+  private endNow() {
+    if (this.ended) return;
+    this.deps.transport.send({ type: "end", handoffData: JSON.stringify({ reason: this.state.endRequested?.reason ?? "goodbye" }) });
+    this.close();
+    this.deps.transport.close();
   }
 
   /** Runs a tool and tells the page. */
@@ -560,4 +811,3 @@ function inputText(i: TurnInput): string {
       return "[Continue.]";
   }
 }
-

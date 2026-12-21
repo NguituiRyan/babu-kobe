@@ -42,21 +42,54 @@ const stripFiller = (ws: string[]) => {
   return ws.slice(i);
 };
 
-/** Does the caller's utterance contain one of the riddle's accepted answers? */
-export function checkAnswer(r: Riddle, utterance: string): boolean {
-  const said = words(stripVocative(utterance));
-  if (!said.length) return false;
-  return r.answers.some((answer) => {
+/** Where in `said` one of the riddle's answers appears (word index), or -1. */
+function answerAt(r: Riddle, said: string[]): number {
+  for (const answer of r.answers) {
     const phrase = stripFiller(words(answer));
-    if (containsPhrase(said, phrase)) return true;
+    if (!phrase.length) continue;
+    for (let i = 0; i + phrase.length <= said.length; i++) {
+      if (containsPhrase(said.slice(i, i + phrase.length), phrase)) return i;
+    }
     // Plural or singular slips: "egg" vs "eggs".
     if (phrase.length === 1) {
       const p = phrase[0]!;
-      return said.some((w) => w === `${p}s` || `${w}s` === p);
+      const i = said.findIndex((w) => w === `${p}s` || `${w}s` === p);
+      if (i >= 0) return i;
     }
-    return false;
-  });
+  }
+  return -1;
 }
+
+// "not the rain", "anything except fire", "si mvua": a guess that rules things out is not an answer.
+const NEGATORS = new Set(["not", "isnt", "aint", "except", "besides", "never", "nor", "neither", "without", "si", "sio", "siyo", "sii", "isipokuwa", "bila"]);
+// "egg or stone", "yai au jiwe": hedged guesses.
+const ALTERNATIVES = new Set(["or", "au", "ama", "either"]);
+
+export type Verdict = "correct" | "wrong" | "hedged";
+
+/**
+ * Judges a guess in code. One plain answer wins. A guess that lists several
+ * candidates ("egg shadow road drum..."), offers alternatives ("egg or stone")
+ * or negates ("it's not the rain") is "hedged": the caller is asked for one
+ * answer and loses no try.
+ */
+export function judgeGuess(r: Riddle, utterance: string): Verdict {
+  // "isn't it an egg?" is still a guess, not a negation.
+  const said = words(stripVocative(utterance)).join(" ").replace(/\b(isnt it|isn t it|is it not)\b/g, "is it").split(" ").filter(Boolean);
+  if (!said.length) return "wrong";
+  const at = answerAt(r, said);
+  // How many different riddles from the bank does this utterance answer?
+  const candidates = RIDDLES.filter((x) => answerAt(x, said) >= 0).length;
+  if (candidates >= 2) return "hedged";
+  if (at < 0) return "wrong";
+  if (said.some((w) => ALTERNATIVES.has(w))) return "hedged";
+  // A negator anywhere before the answer (or "not" right after it: "egg, not").
+  if (said.slice(0, at).some((w) => NEGATORS.has(w)) || said.slice(at + 1, at + 3).some((w) => w === "not" || w === "sio" || w === "siyo")) return "hedged";
+  return "correct";
+}
+
+/** Does the caller's utterance give the riddle's answer, plainly and on its own? */
+export const checkAnswer = (r: Riddle, utterance: string): boolean => judgeGuess(r, utterance) === "correct";
 
 export const riddleText = (r: Riddle, lang: Lang) => (lang === "sw" ? r.sw : `${r.en} (In Kiswahili: ${r.sw})`);
 
@@ -72,6 +105,10 @@ export const KENYAN_TOWNS = [
 
 const NOT_A_TOWN = new Set(["no", "none", "nothing", "sijui", "dunno", "idk", "yes", "ndio", "ndiyo", "hapana", "okay", "ok"]);
 const RUDE = /\b(stupid|idiot|shit|fuck|damn|sex|kill|poop|poo|mjinga|kuma|matako)\b/i;
+// A town is kept in memory and shown on the page, so a child's school, church,
+// hospital, estate or street must never be stored as one.
+const NOT_A_PLACE_TO_KEEP =
+  /\b(school|schools|academy|primary|secondary|high|college|university|kindergarten|nursery|shule|chuo|church|kanisa|mosque|msikiti|hospital|hospitali|clinic|estate|street|road|avenue|lane|drive|close|crescent|court|apartments?|flats?|plaza|mall|house|home|nyumbani|plot|stage|centre|center)\b/i;
 
 /**
  * Turns "I give you Kisumu!" / "Nakupa mji wa Kisumu" into "Kisumu".
@@ -85,7 +122,7 @@ export function cleanTown(raw: string): string | null {
     .replace(/[^\p{L}\s'-]/gu, " ")
     .replace(/\s+/g, " ")
     .trim();
-  if (!s || RUDE.test(s)) return null;
+  if (!s || RUDE.test(s) || NOT_A_PLACE_TO_KEEP.test(s) || /\d/.test(raw)) return null;
   const parts = s.split(" ").filter(Boolean);
   if (parts.length > 3 || s.length > 30 || s.length < 2) return null;
   if (parts.length === 1 && NOT_A_TOWN.has(normalize(s))) return null;

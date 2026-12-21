@@ -20,7 +20,15 @@ export interface Harness {
 
 export async function startKobe(deps: Partial<AppDeps> = {}): Promise<Harness> {
   const store = deps.store ?? new MemoryStore();
-  const app = createApp({ store, llm: null, wordDelayMs: 0, ...deps });
+  // Fillers, idle nudges and playback guesses are off unless a test turns them on.
+  const app = createApp({
+    store,
+    llm: null,
+    wordDelayMs: 0,
+    dailyTurnCap: 0,
+    ...deps,
+    timing: { fillerAfterMs: 0, idleNudgeMs: 0, speechMsPerChar: 0, maxCallMs: 0, ...deps.timing },
+  });
   await new Promise<void>((r) => app.server.listen(0, "127.0.0.1", r));
   const port = (app.server.address() as { port: number }).port;
   return {
@@ -155,6 +163,12 @@ export interface FakeReply {
   /** Text chunks streamed one by one. */
   text?: string[];
   delayMs?: number;
+  /** Dead air before anything at all arrives (no stream events). */
+  firstDelayMs?: number;
+  /** Dead air after the text, before the reply ends (a stalled stream). */
+  stallMs?: number;
+  /** How long the tool call's input takes to stream (after its start event). */
+  toolStreamMs?: number;
   tool?: { name: string; input: unknown };
   stop?: "end_turn" | "tool_use" | "refusal" | "max_tokens";
   /** Throw this instead of answering (after streaming any text). */
@@ -174,7 +188,7 @@ export class FakeLlm implements Llm {
     this.requests.push(structuredClone(req.messages));
     const reply = this.script(n, req);
     let onText: (d: string) => void = () => {};
-    let onActivity: () => void = () => {};
+    let onActivity: (tool?: string) => void = () => {};
     let aborted = false;
     let rejectAbort: (e: Error) => void = () => {};
     const abortError = () => Object.assign(new Error("Request was aborted."), { name: "AbortError" });
@@ -190,11 +204,15 @@ export class FakeLlm implements Llm {
         rejectAbort(abortError());
       },
       final: async (): Promise<LlmResult> => {
+        if (reply.firstDelayMs) await sleep(reply.firstDelayMs);
+        if (aborted) throw abortError();
+        onActivity();
         for (const chunk of reply.text ?? []) {
           await sleep(reply.delayMs ?? 1);
           if (aborted) throw abortError();
           onText(chunk);
         }
+        if (reply.stallMs) await sleep(reply.stallMs);
         await sleep(1);
         if (aborted) throw abortError();
         if (reply.error) throw reply.error;
@@ -202,7 +220,9 @@ export class FakeLlm implements Llm {
         const text = (reply.text ?? []).join("");
         if (text) content.push({ type: "text", text, citations: null } as ContentBlock);
         if (reply.tool) {
-          onActivity();
+          onActivity(reply.tool.name);
+          if (reply.toolStreamMs) await sleep(reply.toolStreamMs);
+          if (aborted) throw abortError();
           content.push({ type: "tool_use", id: `toolu_${n}`, name: reply.tool.name, input: reply.tool.input } as ContentBlock);
         }
         return { content, stopReason: reply.stop ?? (reply.tool ? "tool_use" : "end_turn") };

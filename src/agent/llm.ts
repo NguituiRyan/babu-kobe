@@ -26,8 +26,11 @@ export interface LlmResult {
 export interface LlmStream {
   /** Spoken text, as it arrives. */
   onText(fn: (delta: string) => void): void;
-  /** Any sign of progress the caller can't hear yet (a tool call starting). */
-  onActivity(fn: () => void): void;
+  /**
+   * Any sign of life on the stream (message start, thinking, tool input...).
+   * Called with the tool's name when a tool call starts.
+   */
+  onActivity(fn: (toolName?: string) => void): void;
   final(): Promise<LlmResult>;
   abort(): void;
 }
@@ -77,7 +80,7 @@ export class ClaudeLlm implements Llm {
       onText: (fn) => void stream.on("text", fn),
       onActivity: (fn) =>
         void stream.on("streamEvent", (e) => {
-          if (e.type === "content_block_start" && e.content_block.type === "tool_use") fn();
+          fn(e.type === "content_block_start" && e.content_block.type === "tool_use" ? e.content_block.name : undefined);
         }),
       final: async () => {
         const msg = await stream.finalMessage();

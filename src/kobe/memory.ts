@@ -121,26 +121,36 @@ export function memoryBrief(m: CallerMemory, opts: { now: Date; tz: string; call
   return lines;
 }
 
-/** One remembered thing for the greeting: "Last time you gave me Kisumu..." */
-export function recallLine(m: CallerMemory, lang: Lang): string {
+/**
+ * Up to two remembered things for the greeting ("Last time you gave me
+ * Kisumu... and in our story you chose the forest"), most vivid first: a town
+ * from the last call, the story, a town they won from Kobe, their detail.
+ */
+export function recallLines(m: CallerMemory, lang: Lang, max = 2): string[] {
   const sw = lang === "sw";
   // Greetings are built from memory as it was before this call started.
   const last = lastCallNotes(m, m.calls + 1);
   const town = last.map((n) => /gave you the town of ([^,]+?) for/.exec(n)?.[1]).find(Boolean);
-  if (town) return sw ? `Mara ya mwisho ulinipa mji wa ${town}. Hehehe, bado ni wangu!` : `Last time you gave me ${town}. Hehehe, it is still mine!`;
+  const lost = last.map((n) => /you gave them ([^,.]+)$/.exec(n)?.[1]).find(Boolean);
+  const out: string[] = [];
+  if (town) out.push(sw ? `Mara ya mwisho ulinipa mji wa ${town}. Hehehe, bado ni wangu!` : `Last time you gave me ${town}. Hehehe, it is still mine!`);
   const p = m.story;
   if (p.told > 0 && !storyFinished(p)) {
-    if (p.awaitingChoice) return sw ? "Hadithi yetu ilisimama njiani, ukisubiri kuchagua." : "Our story stopped at a turning point, waiting for your choice.";
-    const lastKey = CHAPTERS.slice(0, p.told).map((c) => c.choice?.key).filter((k): k is string => Boolean(k && p.choices[k])).at(-1);
-    const label = lastKey ? choiceLabel(lastKey, p.choices[lastKey]!, lang) : null;
-    if (label) return sw ? `Kwenye hadithi yetu, ulichagua: ${label}. Sijasahau!` : `In our story, you chose to ${label}. I have not forgotten!`;
+    if (p.awaitingChoice) out.push(sw ? "Hadithi yetu ilisimama njiapanda, ikisubiri uchague." : "Our story stopped at a turning point, waiting for your choice.");
+    else {
+      const lastKey = CHAPTERS.slice(0, p.told).map((c) => c.choice?.key).filter((k): k is string => Boolean(k && p.choices[k])).at(-1);
+      const label = lastKey ? choiceLabel(lastKey, p.choices[lastKey]!, lang) : null;
+      if (label) out.push(sw ? `Kwenye hadithi yetu, ulichagua ${label}.` : `In our story, you chose to ${label}.`);
+    }
   }
-  const lost = last.map((n) => /you gave them ([^,.]+)$/.exec(n)?.[1]).find(Boolean);
-  if (lost) return sw ? `Bado una mji wangu wa ${lost}, mwerevu wewe!` : `You still have my town of ${lost}, you clever one!`;
-  if (m.detail) return sw ? `Sijasahau ulichoniambia: ${m.detail}.` : `I have not forgotten what you told me: ${m.detail}.`;
-  if (m.townsWon.length) return sw ? `Bado nina mji wa ${m.townsWon.at(-1)} uliyonipa!` : `I still keep the town of ${m.townsWon.at(-1)} that you gave me!`;
-  return "";
+  if (lost) out.push(sw ? `Bado una mji wangu wa ${lost}, mwerevu wewe!` : `You still have my town of ${lost}, you clever one!`);
+  if (m.detail) out.push(sw ? `Sijasahau ulichoniambia: ${m.detail}.` : `I have not forgotten what you told me: ${m.detail}.`);
+  if (!town && m.townsWon.length) out.push(sw ? `Bado nina mji wa ${m.townsWon.at(-1)} ulionipa!` : `I still keep the town of ${m.townsWon.at(-1)} that you gave me!`);
+  return out.slice(0, max);
 }
+
+/** One remembered thing (kept for callers that want a single line). */
+export const recallLine = (m: CallerMemory, lang: Lang): string => recallLines(m, lang, 1)[0] ?? "";
 
 /** Kobe's first words on a call. `returning` = this caller has phoned before. */
 export function greetingFor(m: CallerMemory | null, opts: { returning: boolean; callback?: CallbackJob | null; lang?: Lang }): string {
@@ -152,17 +162,20 @@ export function greetingFor(m: CallerMemory | null, opts: { returning: boolean; 
       : `Hodi hodi${name ? `, ${name}` : ""}! It is Babu Kobe, calling you back, just as I promised. Are you ready, my grandchild?`;
   }
   if (opts.returning && name && m) {
-    const recall = recallLine(m, lang);
+    const recall = recallLines(m, lang).join(" ");
     return lang === "sw"
       ? `Aah, ${name}! Karibu tena chini ya mbuyu wangu. ${recall ? `${recall} ` : ""}Leo tufanye nini: kitendawili au hadithi?`
       : `Aah, ${name}, my grandchild! Welcome back under my baobab. ${recall ? `${recall} ` : ""}What shall it be today: a riddle, or our story?`;
   }
   if (opts.returning) {
     return lang === "sw"
-      ? "Karibu tena chini ya mbuyu wangu! Ni mimi, Babu Kobe. Jina lako nani, mjukuu wangu?"
+      ? "Karibu tena chini ya mbuyu wangu! Ni mimi, Babu Kobe. Uniambie jina lako tena, mjukuu wangu?"
       : "Welcome back under my baobab! It is Babu Kobe. Tell me your name again, my grandchild?";
   }
+  // First call. Kobe is the host, so he welcomes ("Karibu"); "Hodi" is the
+  // visitor's word and only fits when he phones the caller. The first call
+  // also says plainly, in character, that a computer gives him his voice.
   return lang === "sw"
-    ? "Hodi hodi! Karibu chini ya mbuyu wangu. Mimi ni Babu Kobe, kobe mzee sana. Jina lako nani, mjukuu wangu?"
-    : "Hodi hodi! Welcome under my baobab. I am Babu Kobe, a very old tortoise. And what is your name, my grandchild?";
+    ? "Karibu, karibu chini ya mbuyu wangu! Mimi ni Babu Kobe, kobe msimulizi anayeishi ndani ya simu; kompyuta hunipa sauti yangu. Jina lako la kwanza ni nani, mjukuu wangu?"
+    : "Karibu, karibu! Come and sit under my baobab. I am Babu Kobe, a storytelling tortoise who lives in the telephone; a computer gives me my voice. What is your first name, my grandchild?";
 }

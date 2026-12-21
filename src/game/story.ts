@@ -74,8 +74,19 @@ export function renderChapter(index: number, choices: Record<string, string>, na
   };
 }
 
+const ORDINALS = { en: ["one", "two", "three", "four", "five", "six", "seven", "eight"], sw: ["kwanza", "pili", "tatu", "nne", "tano", "sita", "saba", "nane"] } as const;
+
+/** A chapter exactly as Kobe reads it aloud: heading, beats, then the choice (or, at the end, a question). */
+export function chapterSpeech(ch: RenderedChapter, lang: Lang): string {
+  const n = ORDINALS[lang][ch.index] ?? String(ch.n);
+  const head = lang === "sw" ? `Sura ya ${n}: ${ch.title}.` : `Chapter ${n}: ${ch.title}.`;
+  const tail = ch.choice ? ch.choice.question : lang === "sw" ? "Umeipenda, mjukuu wangu?" : "Did you like it, mjukuu wangu?";
+  return [head, ...ch.beats, tail].join(" ");
+}
+
 const FIRST = ["1", "one", "first", "moja", "kwanza", "number one", "namba moja", "ya kwanza"];
 const SECOND = ["2", "two", "second", "mbili", "pili", "number two", "namba mbili", "ya pili", "to"];
+const NEGATIONS = new Set(["not", "dont", "isnt", "except", "never", "without", "si", "sio", "siyo", "sitaki", "hatutaki", "isipokuwa", "bila"]);
 
 /**
  * Which option did the caller pick? Understands "one"/"two" (and Kiswahili),
@@ -86,6 +97,8 @@ export function matchChoice(ch: ChapterDef, utterance: string): 1 | 2 | null {
   // "the second one" is an ordinal, not the number one.
   const n = normalize(utterance).replace(/\b(first|second|last) one\b/g, "$1");
   const said = n.split(" ").filter(Boolean);
+  // "not the dark one", "si msitu": a choice that rules an option out is unclear; ask again.
+  if (said.some((w) => NEGATIONS.has(w))) return null;
   const hasAny = (list: string[]) => list.some((p) => (p.includes(" ") ? ` ${n} `.includes(` ${p} `) : said.includes(p)));
   const one = hasAny(FIRST.filter((w) => w !== "kwanza" || said.length <= 3));
   const two = hasAny(SECOND.filter((w) => w !== "to" || said.length <= 2));

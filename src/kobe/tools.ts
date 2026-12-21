@@ -4,8 +4,8 @@
 // same functions, so both brains change memory in exactly the same way.
 
 import { z } from "zod";
-import { checkAnswer, cleanTown, pickRiddle, riddle, townToGive } from "../game/riddles.ts";
-import { CHAPTERS, applyChoice, chapterIndexFor, markTold, renderChapter, renderChoice, restartStory, storyFinished } from "../game/story.ts";
+import { cleanTown, judgeGuess, pickRiddle, riddle, townToGive } from "../game/riddles.ts";
+import { CHAPTERS, applyChoice, chapterIndexFor, chapterSpeech, markTold, renderChapter, renderChoice, restartStory, storyFinished } from "../game/story.ts";
 import { describeWhen, localTimeToInstant, zonedParts } from "../game/when.ts";
 import { addNote, memoryBrief } from "./memory.ts";
 import type { CallHost } from "./call.ts";
@@ -20,6 +20,8 @@ export interface ToolResult {
   summary: string;
   /** Structured result, for the offline brain. */
   data: Record<string, unknown>;
+  /** Words the line reads aloud right away in Kobe's voice (a riddle, a story chapter), so the caller never waits on the model. */
+  speak?: string;
 }
 
 const ok = (summary: string, data: Record<string, unknown>): ToolResult => ({ ok: true, summary, data, content: JSON.stringify(data) });
@@ -102,7 +104,22 @@ export function cleanFirstName(raw: string): string | null {
   return first[0]!.toUpperCase() + first.slice(1).toLowerCase();
 }
 
-const PRIVATE_DETAIL = /(\d{3,}|@|https?:|www\.|\b(school|shule|academy|street|road|avenue|estate|apartment|flat no|house no|surname|last name|address|anwani|live (at|in|on)|naishi|phone|simu)\b)/i;
+// The one detail Kobe keeps must be harmless: never where a child lives or
+// studies, how to reach them, their age, or health and family troubles.
+const PRIVATE_DETAIL = new RegExp(
+  [
+    String.raw`\d{2,}|@|https?:|www\.`,
+    // where they are
+    String.raw`\b(lives?|living|stays?|staying|reside|resides|near|next to|opposite|behind|estate|street|road|avenue|lane|court|apartments?|flat|house (no|number)|plot|village|neighbou?rhood|address|anwani|naishi|ninaishi|anaishi|tunaishi|nakaa|mtaa|karibu na)\b`,
+    // where they study, and how to reach them
+    String.raw`\b(school|shule|academy|primary|secondary|high school|college|university|chuo|class|grade|form \w+|darasa|teacher|mwalimu|phone|simu|number|namba|email|whatsapp|instagram|tiktok|facebook|snapchat)\b`,
+    // who they are
+    String.raw`\b(surname|last name|family name|jina la ukoo|years old|my age|umri|miaka|birthday is on|born on|password|pin)\b`,
+    // health, family trouble, danger
+    String.raw`\b(hospital|hospitali|sick|ill|illness|cancer|disease|hiv|aids|doctor|daktari|medicine|dawa|operation|died|dead|death|funeral|mazishi|amefariki|divorce|police|polisi|prison|jail|court case|hits? me|beats? me|abuse|hurts? me|ananipiga|mgonjwa|ugonjwa|pregnant|mimba)\b`,
+  ].join("|"),
+  "i",
+);
 
 export function cleanDetail(raw: string): string | null {
   const d = raw.replace(/\s+/g, " ").trim().replace(/[.!]+$/, "");
@@ -120,7 +137,12 @@ export async function runTool(name: string, rawInput: unknown, host: CallHost): 
     return fail(`${name}: bad input`, "INVALID_INPUT", { INVALID_JSON: JSON.stringify(rawInput ?? null).slice(0, 400), issues: parsed.error.issues.map((i) => i.message).slice(0, 3) });
   }
   host.state.lastTool = name;
-  const input = parsed.data as never;
+  const result = await dispatch(name, parsed.data as never, host);
+  host.state.lastResult = { name, data: result.data, ...(result.speak ? { speak: result.speak } : {}) };
+  return result;
+}
+
+async function dispatch(name: ToolName, input: never, host: CallHost): Promise<ToolResult> {
   switch (name) {
     case "remember_caller":
       return rememberCaller(host, input);
@@ -163,6 +185,7 @@ async function rememberCaller(host: CallHost, input: z.infer<typeof S.remember_c
       if (m.name !== name) addNote(m, `told you their name, ${name}`);
       m.name = name;
       saved.first_name = name;
+      if (input.first_name.trim().split(/\s+/).length > 1) problems.push("Only the first name was kept. Say kindly that a first name is all an old tortoise needs, and do not repeat the rest.");
     } else problems.push("That does not sound like a first name; ask again kindly.");
   }
   if (input.detail !== undefined) {
@@ -182,7 +205,8 @@ async function startRiddle(host: CallHost): Promise<ToolResult> {
   const s = host.state;
   if (s.activeRiddle) {
     const r = riddle(s.activeRiddle.id);
-    return ok("riddle still open", { riddle_sw: r.sw, riddle_en: r.en, note: "This riddle is still waiting for an answer. Repeat it." });
+    const speak = riddleSpeech(r.sw, r.en, s.lang);
+    return { ...ok("riddle still open", { riddle_sw: r.sw, riddle_en: r.en, read_aloud: speak, say: "The riddle was just read aloud again in your voice. Say nothing more; wait for their guess." }), speak };
   }
   const r = pickRiddle(s.memory.riddles.asked);
   if (!r) return fail("no riddles left", "You have asked this caller every riddle you know. Laugh about it, and offer the story, or ask them to test you with a riddle of theirs.");
@@ -190,20 +214,33 @@ async function startRiddle(host: CallHost): Promise<ToolResult> {
   s.activeRiddle = { id: r.id, tries: 0, hintGiven: false };
   s.lastRiddle = null;
   await host.saveMemory();
-  return ok(`riddle "${r.en}"`, {
-    riddle_sw: r.sw,
-    riddle_en: r.en,
-    tries_allowed: MAX_TRIES,
-    say: s.lang === "sw" ? "Say the Kiswahili riddle, then stop and wait." : "Say the Kiswahili line, then its English meaning, then stop and wait.",
-  });
+  const speak = riddleSpeech(r.sw, r.en, s.lang);
+  return {
+    ...ok(`riddle "${r.en}"`, {
+      riddle_sw: r.sw,
+      riddle_en: r.en,
+      tries_allowed: MAX_TRIES,
+      read_aloud: speak,
+      say: "The riddle was just read aloud to the caller in your voice. Say nothing more now; wait for their guess.",
+    }),
+    speak,
+  };
 }
+
+/** The riddle as Kobe says it: the Kiswahili line, its meaning in English calls, then the question. */
+export const riddleSpeech = (sw: string, en: string, lang: "en" | "sw") => (lang === "sw" ? `${sw} Ni nini?` : `${sw} That means: ${en} What is it?`);
 
 async function checkRiddle(host: CallHost, input: z.infer<typeof S.check_riddle_answer>): Promise<ToolResult> {
   const s = host.state;
   if (!s.activeRiddle) return fail("no riddle open", "No riddle is waiting for an answer. Offer a new one with Kitendawili!");
   const r = riddle(s.activeRiddle.id);
+  const verdict = judgeGuess(r, input.answer);
+  if (verdict === "hedged") {
+    // Listing many answers, "this or that", or "not the rain": no try is used up.
+    return ok(`"${input.answer}" is not one clear guess`, { correct: false, one_guess_please: true, tries_left: Math.max(0, MAX_TRIES - s.activeRiddle.tries), say: "Laugh kindly and ask for just one answer: one guess at a time." });
+  }
   s.activeRiddle.tries += 1;
-  if (checkAnswer(r, input.answer)) {
+  if (verdict === "correct") {
     s.memory.riddles.solved.push(r.id);
     addNote(s.memory, `solved your riddle about ${r.reveal.en.replace(/[!.]/g, "").toLowerCase()}`);
     s.activeRiddle = null;
@@ -259,13 +296,18 @@ async function continueStory(host: CallHost, input: z.infer<typeof S.continue_st
     const i = chapterIndexFor(p);
     const ch = CHAPTERS[i]!;
     const choice = renderChoice(ch, s.memory.name, s.lang)!;
-    return ok(`still waiting for the choice in chapter ${i + 1}`, {
-      awaiting_choice: true,
-      chapter: i + 1,
-      title: ch.title[s.lang],
-      choice,
-      say: "They have not chosen yet. Remind them in one sentence where the story stopped, then ask the choice again.",
-    });
+    const speak = `${s.lang === "sw" ? "Tulisimama njiapanda." : "We stopped at a turning point."} ${choice.question}`;
+    return {
+      ...ok(`still waiting for the choice in chapter ${i + 1}`, {
+        awaiting_choice: true,
+        chapter: i + 1,
+        title: ch.title[s.lang],
+        choice,
+        read_aloud: speak,
+        say: "They have not chosen yet. The choice question was just read aloud again in your voice; wait for their answer.",
+      }),
+      speak,
+    };
   }
   if (storyFinished(p) && p.told > 0) {
     if (!input.restart) return ok("story already finished", { finished: true, times_heard: p.finishedTimes, say: "Offer to tell it again from the start with new choices (continue_story with restart true), or a riddle duel." });
@@ -277,14 +319,22 @@ async function continueStory(host: CallHost, input: z.infer<typeof S.continue_st
   s.storyOpened = true;
   addNote(s.memory, `heard chapter ${ch.n}, "${CHAPTERS[i]!.title.en}"`);
   await host.saveMemory();
-  return ok(`chapter ${ch.n}: ${ch.title}`, {
-    chapter: ch.n,
-    of: ch.of,
-    title: ch.title,
-    beats: ch.beats,
-    ...(ch.choice ? { choice: { question: ch.choice.question, option_1: ch.choice.options[0]!.label, option_2: ch.choice.options[1]!.label } } : { ending: true }),
-    say: ch.choice ? "Tell these beats in your own warm words, then ask the choice and stop." : "Tell these beats; this is the end of the story. Then ask how they liked it.",
-  });
+  // The chapter is read aloud by the line straight away, word for word, so the
+  // caller hears it at once instead of waiting for the model to retell it.
+  const speak = chapterSpeech(ch, s.lang);
+  return {
+    ...ok(`chapter ${ch.n}: ${ch.title}`, {
+      chapter: ch.n,
+      of: ch.of,
+      title: ch.title,
+      read_aloud: speak,
+      ...(ch.choice ? { choice: { question: ch.choice.question, option_1: ch.choice.options[0]!.label, option_2: ch.choice.options[1]!.label } } : { ending: true }),
+      say: ch.choice
+        ? "The whole chapter and its choice question were just read aloud to the caller in your voice. Do not retell it; wait for their choice."
+        : "The last chapter was just read aloud in your voice, ending with 'Did you like it?'. Wait for their answer.",
+    }),
+    speak,
+  };
 }
 
 async function recordChoice(host: CallHost, input: z.infer<typeof S.record_story_choice>): Promise<ToolResult> {
@@ -316,7 +366,9 @@ async function scheduleCallback(host: CallHost, input: z.infer<typeof S.schedule
   if (due.getTime() > now.getTime() + 7 * 24 * 3600_000) return fail("too far", "You only promise callbacks within a week.");
   const local = zonedParts(due, s.tz);
   const minuteOfDay = local.hour * 60 + local.minute;
-  if (input.local_time && (minuteOfDay >= QUIET_START || minuteOfDay < QUIET_END)) {
+  // Quiet hours apply to a clock time, and to any "in N minutes" more than half an hour away.
+  const longWait = input.minutes_from_now !== undefined && input.minutes_from_now > 30;
+  if ((input.local_time || longWait) && (minuteOfDay >= QUIET_START || minuteOfDay < QUIET_END)) {
     return fail("too late at night", "That is sleeping time. Grandchildren must sleep! Offer a time between seven in the morning and half past nine at night.");
   }
   const job = await host.scheduleCallback({ dueAt: due, promise: input.promise });

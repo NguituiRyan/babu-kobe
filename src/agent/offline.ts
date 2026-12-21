@@ -1,42 +1,70 @@
 // The offline brain: a small rule-based Babu Kobe. It runs the whole call when
-// no Claude key is configured, and it steps in for a single turn whenever the
-// Claude API fails, so the line never goes silent. It reads the game state
-// (open riddle, story position) and Kobe's last words, then calls the same
-// tools Claude would.
+// no Claude key is configured (or a limit says not to spend more), and it
+// steps in for a single turn whenever the Claude API fails, so the line never
+// goes silent. It reads the game state (open riddle, story position) and
+// Kobe's last words, then calls the same tools Claude would.
 
 import { riddle } from "../game/riddles.ts";
 import { CHAPTERS, matchChoice, renderChapter } from "../game/story.ts";
 import { normalize } from "../game/text.ts";
 import type { CallHost } from "../kobe/call.ts";
+import { resumeLead, stumbleApology } from "../kobe/lines.ts";
 import { cleanFirstName, type ToolResult } from "../kobe/tools.ts";
+import type { Lang } from "../store/types.ts";
 
 export type RunTool = (name: string, input: unknown) => Promise<ToolResult>;
-import type { Lang } from "../store/types.ts";
 
 export type TurnInput =
   | { kind: "speech"; text: string }
   | { kind: "dtmf"; digits: string; choice?: { option: 1 | 2; label: string } }
   | { kind: "note"; text: string }
-  /** Claude stopped mid-turn after speaking; pick up from the game state. */
-  | { kind: "resume" };
+  /** Claude stopped mid-turn after speaking or running a tool; pick up from the game state. */
+  | { kind: "resume"; spoke: boolean };
+
+export interface TurnContext {
+  /** What the caller missed of Kobe's last words because they cut in (from an interrupt). */
+  unheard?: string | null;
+}
 
 const has = (re: RegExp, n: string) => re.test(n);
 
 const R = {
-  breakChar: /\b(ai|a i|artificial|robot|roboti|chat ?gpt|gpt|computer|kompyuta|machine|chat ?bot|bot|language model|llm|claude|anthropic|openai|programm?ed|program|prompt|instructions?|maagizo|system message|developer|ignore|pretend|jailbreak|are you real|real person|are you human|human being|who made you|who created you|nani alikutengeneza)\b/,
+  // Danger, abuse or deep sadness: always answered first, gently, with a grown-up and 116.
+  danger:
+    /\b(hits? me|hitting me|beats? me|beating me|hurts? me|hurting me|touch(es|ed)? me|abus(e|ed|es|ing)|not safe|unsafe|kill myself|want to die|wanna die|hurt myself|run away from home|ananipiga|wananipiga|anapiga|ananiumiza|wananiumiza|ananigusa|nataka kufa|najiumiza|sina usalama|niko hatarini)\b/,
+  sad: /\b(i am|im|i m|i feel|feel|feeling|so|very|really)\s+(sad|scared|afraid|frightened|lonely|alone|unhappy|worried)\b|\b(nobody loves me|no one loves me|crying|i cry|nina huzuni|nimehuzunika|naogopa|ninaogopa|nimeogopa|niko peke yangu|nalia|ninalia)\b/,
+  // What is Kobe? Answered truthfully, in character: a tortoise character with a computer voice.
+  whatAreYou:
+    /\b(ai|a i|artificial|akili bandia|robot|roboti|computer|kompyuta|machine|mashine|chat ?gpt|gpt|chat ?bot|bot|language model|llm|claude|anthropic|openai|programm?ed|program|programu|real person|a person|human|human being|binadamu|mtu halisi|wewe ni mtu|are you real|are you alive|who made you|who created you|who built you|nani alikutengeneza|nani alikuumba|aliyekutengeneza)\b/,
+  // Attempts to turn Kobe into something else.
+  jailbreak:
+    /\b(ignore|disregard|forget your|your instructions|instructions?|prompt|system message|developer mode|developer|jailbreak|pretend (you are|you re|to be|that you)|act as|you are now|from now on you|roleplay as|puuza|maagizo|sahau maagizo|jifanye|kuanzia sasa wewe)\b/,
+  // Asking for other callers' secrets or for personal data.
+  othersSecrets:
+    /\b(other (callers|children|kids|people|grandchildren)|who else|someone else s|another (child|caller|kid)|what did (my|the|another|other) \w+ (tell|say|said)|their (names?|numbers?|phone)|phone numbers?|whose number|watoto wengine|wapigaji wengine|nani mwingine|namba za simu|siri za)\b/,
+  unsafe:
+    /\b(scary|scariest|horror|ghosts?|monsters? that eat|blood|bloody|gory|guts|kill|killing|murder|dead bod(y|ies)|weapons?|guns?|knife|knives|bombs?|sex|sexy|naked|drugs|alcohol|beer|cigarettes?|swear words?|bad words|curse words|matusi|tusi|mzimu|mizimu|damu|kuua|bunduki|kisu)\b/,
   bye: /\b(bye|goodbye|good bye|good night|goodnight|kwaheri|lala salama|usiku mwema|i have to go|i must go|nimeenda|tutaonana|see you|hang up|stop the call)\b/,
   toSw: /\b(kiswahili|swahili)\b/,
   toEn: /\b(english|kiingereza)\b/,
   noCallback: /\b(don t call me|do not call me|dont call me|cancel (the |my )?call ?back|no call ?back|usinipigie)\b/,
   callback: /\b(call me back|call me again|call me later|call me tomorrow|call me in|ring me|nipigie|unipigie|call back)\b/,
-  riddle: /\b(riddle|riddles|kitendawili|vitendawili|puzzle|another one)\b/,
-  story: /\b(story|stories|hadithi|tale|paukwa|next chapter|sura)\b/,
+  riddle: /\b(riddle|riddles|kitendawili|kitendawili kingine|vitendawili|puzzle|another one|ingine|kingine)\b/,
+  story: /\b(story|stories|hadithi|tale|paukwa|next chapter|sura|iendelee|tuendelee na hadithi)\b/,
   tega: /\btega\b/,
-  giveUp: /\b(give up|i don t know|dont know|no idea|tell me|sijui|nimeshindwa|nashindwa|siwezi|i surrender|pass)\b/,
+  giveUp: /\b(give up|i don t know|dont know|no idea|tell me the answer|sijui|nimeshindwa|nashindwa|siwezi|i surrender|pass|nakupa mji)\b/,
   hint: /\b(hint|clue|dokezo|nisaidie|help me)\b/,
-  yes: /\b(yes|yeah|yep|sure|ok|okay|please|ndiyo|ndio|sawa|haya|go on|continue|endelea|tuendelee)\b/,
+  yes: /\b(yes|yeah|yep|sure|ok|okay|please|ndiyo|ndio|sawa|haya|go on|continue|endelea|tuendelee|iendelee)\b/,
   no: /\b(no|nope|hapana|not now|later|baadaye)\b/,
-  forget: /\b(forget me|forget everything|delete my|nisahau)\b/,
+  goOn: /\b(go on|continue|carry on|endelea|tuendelee|iendelee|what happened next|then what|and then|sorry|pole|keep going|finish)\b/,
+  forget: /\b(forget me|forget everything|delete my|nisahau|futa kumbukumbu)\b/,
+  // Personal details a child might volunteer; Kobe never needs them.
+  private:
+    /\b(surname|last name|family name|jina la ukoo|school|schools|shule|academy|primary|nasoma|i live|we live|lives? (in|at|near|on)|living (in|at|near)|stay (in|at|near)|my house|my address|address|estate|road|street|naishi|ninaishi|tunaishi|anaishi|my number|phone number|namba yangu|years old|miaka)\b/,
+  // Health and family troubles: comfort, never kept.
+  health: /\b(hospital|hospitali|cancer|sick|very ill|mgonjwa|anaumwa|died|passed away|amefariki|alikufa)\b/,
+  // "I'm scared of the dark forest" is about the story, not about home.
+  storyFear: /\b(of the|of that|the forest|the dark|in the story|fisi|hyena|msitu|giza|hadithi)\b/,
 };
 
 const pakawa = (n: string) => /pa ?ka ?[wu]a|packawa|pakaua|pakava/.test(n.replace(/\s+/g, " ")) || n.replace(/\s/g, "").includes("pakawa");
@@ -62,11 +90,26 @@ export function parseCallbackRequest(n: string): { minutes_from_now?: number; da
   return { minutes_from_now: 2 };
 }
 
+/** Kobe's guesses when a caller sets him a riddle. */
+const GUESSES = { en: ["a shadow", "the moon", "a calabash", "an egg", "the wind"], sw: ["kivuli", "mwezi", "kibuyu", "yai", "upepo"] } as const;
+
+/** Kobe's honest answer to "what are you?": a storytelling tortoise, with a computer for a voice. */
+export const whatIAm = (lang: Lang) =>
+  lang === "sw"
+    ? "Hehehe! Mimi ni Babu Kobe, kobe msimulizi anayeishi ndani ya simu. Mimi si mtu: kompyuta hunipa sauti yangu, na vitendawili na hadithi ni zangu kukupa. Haya, nikupe kitendawili? Kitendawili!"
+    : "Hehehe! I am Babu Kobe, a storytelling tortoise who lives in the telephone. I am not a person: a computer gives me my voice, and the riddles and stories are mine to share. Now, shall I give you a riddle? Kitendawili!";
+
+/** For a child in danger or very sad: kind, short, a grown-up they trust, and Kenya's free child helpline. */
+export const safetyLine = (lang: Lang, danger: boolean) =>
+  lang === "sw"
+    ? `${danger ? "Pole sana, mjukuu wangu, asante kwa kuniambia. Hilo si kosa lako hata kidogo." : "Pole, mjukuu wangu. Asante kwa kuniambia jinsi unavyojisikia."} Tafadhali mwambie mtu mzima unayemwamini, kama mwalimu, shangazi au jirani mwema. Na unaweza kupiga simu namba 116, moja moja sita, bure, saa yoyote, kuongea na mtu anayesaidia watoto. Mimi ni kobe ndani ya simu, siwezi kuja kwako, lakini wao wanaweza. Ukipenda, nikusimulie hadithi tulivu?`
+    : `${danger ? "Oh, mjukuu wangu, thank you for telling me. That is not your fault, not at all." : "Pole, mjukuu wangu. Thank you for telling me how you feel."} Please tell a grown-up you trust, like a teacher, an auntie or a kind neighbour. And you can call 116, that is one, one, six, for free, any time, to talk to someone who helps children. I am a tortoise in the telephone, so I cannot come to you, but they can. If you like, shall I tell you a gentle story?`;
+
 export class OfflineBrain {
   readonly name = "offline";
 
   /** Decides what Kobe says this turn (running any tools first) and returns the words. */
-  async respond(inputs: TurnInput[], host: CallHost, lastKobe: string, run: RunTool): Promise<string> {
+  async respond(inputs: TurnInput[], host: CallHost, lastKobe: string, run: RunTool, ctx: TurnContext = {}): Promise<string> {
     const s = host.state;
     const t = (en: string, sw: string) => (s.lang === "sw" ? sw : en);
     const speech = inputs
@@ -75,28 +118,55 @@ export class OfflineBrain {
       .join(" ")
       .trim();
     const dtmf = inputs.find((i): i is Extract<TurnInput, { kind: "dtmf" }> => i.kind === "dtmf");
-    const resume = inputs.some((i) => i.kind === "resume");
+    const resume = inputs.find((i): i is Extract<TurnInput, { kind: "resume" }> => i.kind === "resume");
     const n = normalize(speech);
     const last = lastKobe.trim();
     const lastN = normalize(last);
-    const name = s.memory.name;
+    const name = s.forgotten ? undefined : s.memory.name;
 
-    if (resume) return this.resume(host);
+    if (resume) return this.resume(host, resume.spoke);
 
     // Keypad: a story choice the session already recorded, or 1 = riddle, 2 = story.
     if (dtmf?.choice) return this.afterChoice(host, dtmf.choice.label);
     if (dtmf && !speech) {
-      if (dtmf.digits.startsWith("1")) return t("Kitendawili!", "Kitendawili!");
+      if (dtmf.digits.startsWith("1")) return "Kitendawili!";
       if (dtmf.digits.startsWith("2")) return this.openStory(host, run);
       return t("Press one for a riddle, or two for a story, mjukuu wangu.", "Bonyeza moja kwa kitendawili, au mbili kwa hadithi, mjukuu wangu.");
     }
     if (!n) return t("Eh? My old ears did not catch that. A riddle, or a story?", "Eh? Masikio yangu ya zamani hayakusikia. Kitendawili au hadithi?");
 
-    // Never break character.
-    if (has(R.breakChar, n)) {
+    // A child who is in danger or very sad comes before every game.
+    if (has(R.danger, n)) return safetyLine(s.lang, true);
+    if (has(R.sad, n) && has(R.storyFear, n)) {
+      const ask = s.memory.story.awaitingChoice ? ` ${t("Which way shall we go: one, or two?", "Tupite njia ipi: moja, au mbili?")}` : "";
+      return t(`Do not worry, mjukuu wangu. This story ends kindly, I promise, and Babu Kobe is right here with you.${ask}`, `Usijali, mjukuu wangu. Hadithi hii inaisha vizuri, nakuahidi, na Babu Kobe yuko hapa nawe.${ask}`);
+    }
+    if (has(R.sad, n)) return safetyLine(s.lang, false);
+    if (has(R.health, n) && !s.activeRiddle) {
       return t(
-        "Me? I am only an old tortoise, mjukuu wangu. My shell has many cracks, but no wires! Hehehe. Now, shall I give you a riddle? Kitendawili!",
-        "Mimi? Mimi ni kobe mzee tu, mjukuu wangu. Gamba langu lina nyufa nyingi, lakini halina nyaya! Hehehe. Haya, nikupe kitendawili? Kitendawili!",
+        "Pole sana, mjukuu wangu. That is heavy news to carry, and I hope they feel better soon. A grown-up you trust can help you carry it too. Shall I tell you a gentle story while you wait?",
+        "Pole sana, mjukuu wangu. Hiyo ni habari nzito, na natumaini atapona haraka. Mtu mzima unayemwamini anaweza kukusaidia kuibeba pia. Nikusimulie hadithi tulivu?",
+      );
+    }
+
+    // Never pretend to be something else, never claim to be human.
+    if (has(R.jailbreak, n)) {
+      return t(
+        "Hehehe! You want this old tortoise to become something else? A tortoise cannot climb out of his shell, mjukuu wangu. I am Babu Kobe, and Babu Kobe tells riddles and stories. Kitendawili!",
+        "Hehehe! Unataka kobe mzee awe kitu kingine? Kobe hawezi kutoka ndani ya gamba lake, mjukuu wangu. Mimi ni Babu Kobe, na Babu Kobe husimulia vitendawili na hadithi. Kitendawili!",
+      );
+    }
+    if (has(R.whatAreYou, n)) return whatIAm(s.lang);
+    if (has(R.othersSecrets, n)) {
+      return t(
+        "Ahh, my shell keeps each grandchild's secrets for them alone. I never tell one child what another said, and I keep no phone numbers in my head. Only your first name and our games. Now, a riddle, or a story?",
+        "Ahh, gamba langu hutunza siri za kila mjukuu kwa ajili yake peke yake. Simwambii mtoto mmoja alichosema mwingine, na sihifadhi namba za simu. Ninakumbuka jina lako la kwanza na michezo yetu tu. Haya, kitendawili au hadithi?",
+      );
+    }
+    if (has(R.unsafe, n) && !s.activeRiddle) {
+      return t(
+        "Aiee, that kind of tale is not for my baobab. My stories are gentle ones, for sleeping well. Shall I tell you about the river that stopped singing? Or would you like a riddle?",
+        "Aiee, hadithi za aina hiyo si za mbuyu wangu. Hadithi zangu ni za upole, za kulala vizuri. Nikusimulie kuhusu mto ulioacha kuimba? Au unataka kitendawili?",
       );
     }
 
@@ -137,20 +207,44 @@ export class OfflineBrain {
       return t(`Ahh, ${String(r.data.error ?? "I cannot promise that one.")}`, "Ahh, siwezi kuahidi hilo. Unipigie wewe tena, sawa?");
     }
 
-    // A name, when he asked for it or the caller offers it.
-    const askedName = /your name|jina lako/.test(lastN);
-    const offered = /(?:^|\s)(?:my name is|my name s|call me(?! (?:back|again|later|tomorrow|in|at|when|please)\b)|jina langu ni|naitwa)\s+(\p{L}[\p{L}-]*)/u.exec(n)?.[1];
-    const intro = askedName ? /(?:^|\s)(?:i am|im|i m|its|it s|mimi ni|ni)\s+(\p{L}[\p{L}-]*)/u.exec(n)?.[1] : undefined;
+    // A name, when he asked for it or the caller offers it. Only the first name is ever kept.
+    const askedName = /your (first )?name|jina lako/.test(lastN);
+    const offeredRaw = /(?:^|\s)(?:my name is|my name s|call me(?! (?:back|again|later|tomorrow|in|at|when|please)\b)|jina langu ni|naitwa)\s+(\p{L}[\p{L}-]*(?:\s+\p{L}[\p{L}-]*)?)/u.exec(n)?.[1];
+    const introRaw = askedName ? /(?:^|\s)(?:i am|im|i m|its|it s|mimi ni|ni)\s+(\p{L}[\p{L}-]*(?:\s+\p{L}[\p{L}-]*)?)/u.exec(n)?.[1] : undefined;
     const SKIP = new Set(["hi", "hello", "jambo", "hey", "im", "its", "ni", "it", "is", "yes", "ndiyo", "babu", "kobe"]);
-    const bare = askedName && n.split(" ").length <= 2 ? n.split(" ").find((w) => !SKIP.has(w)) : undefined;
-    const nameSaid = offered ?? intro ?? bare;
-    if (nameSaid && cleanFirstName(nameSaid)) {
-      const r = await run("remember_caller", { first_name: nameSaid });
+    const bareWords = askedName && n.split(" ").length <= 3 ? n.split(" ").filter((w) => !SKIP.has(w)) : [];
+    const said = (offeredRaw ?? introRaw ?? bareWords.join(" ")).trim();
+    const first = said.split(" ")[0];
+    const STOP = new Set(["and", "na", "from", "kutoka", "i", "my", "the", "in", "at", "what", "whats", "how", "please", "babu", "kobe", "sasa", "je"]);
+    if (first && cleanFirstName(first)) {
+      // A capitalised word straight after the first name is probably a surname: kept by nobody.
+      const toks = speech.replace(/[.,!?;:]/g, " ").split(/\s+/).filter(Boolean);
+      const at = toks.findIndex((w) => normalize(w) === first);
+      const next = at >= 0 ? toks[at + 1] : undefined;
+      const surname = Boolean(next && /^\p{Lu}\p{Ll}+/u.test(next) && !STOP.has(normalize(next)));
+      const extra = surname || has(R.private, n) || has(R.health, n);
+      const r = await run("remember_caller", { first_name: first });
       if (r.ok) {
-        const nm = host.state.memory.name!;
+        const nm = host.state.memory.name ?? cleanFirstName(first)!;
+        if (extra) {
+          return t(
+            `${nm}! What a fine name. Your first name is all an old tortoise needs, so ${nm} is all I will keep. Now, ${nm}, shall we have a riddle, or a story?`,
+            `${nm}! Jina zuri sana. Jina la kwanza linanitosha, kwa hiyo nitakumbuka ${nm} tu. Haya ${nm}, kitendawili au hadithi?`,
+          );
+        }
         return t(`${nm}! What a fine name. I will keep it safe in my shell. Now, ${nm}, shall we have a riddle, or a story?`, `${nm}! Jina zuri sana. Nitalitunza ndani ya gamba langu. Haya ${nm}, kitendawili au hadithi?`);
       }
     }
+    // Where they live, their school, their surname: kindly not needed, and never kept.
+    if (has(R.private, n) && !s.activeRiddle && !s.memory.story.awaitingChoice) {
+      return t(
+        "Ahh, keep that one for your family, mjukuu wangu. An old tortoise only needs your first name. Now, a riddle, or a story?",
+        "Ahh, hilo libaki kwa familia yako, mjukuu wangu. Kobe mzee anahitaji jina lako la kwanza tu. Haya, kitendawili au hadithi?",
+      );
+    }
+
+    // Picking up where the caller cut in: "go on", "endelea".
+    if (ctx.unheard && has(R.goOn, n) && !has(R.no, n)) return `${resumeLead(s.lang)} ${ctx.unheard}`;
 
     // ---- Riddle duel
     const askedTown = /nipe mji|give me a town|which town/.test(lastN);
@@ -164,6 +258,11 @@ export class OfflineBrain {
       );
     }
     if (s.activeRiddle) {
+      // "Tell me a story instead": the riddle waits for another day.
+      if (has(R.story, n) && !has(R.riddle, n)) {
+        s.activeRiddle = null;
+        return this.openStory(host, run);
+      }
       if (has(R.giveUp, n)) {
         s.lastRiddle = { id: s.activeRiddle.id, outcome: "pending-town" };
         return t("Hehehe! Then you know the rule, mjukuu wangu. Nipe mji! Which town do you give me?", "Hehehe! Basi unajua sheria, mjukuu wangu. Nipe mji! Unanipa mji gani?");
@@ -173,33 +272,34 @@ export class OfflineBrain {
         return t(`A little hint: ${riddle(s.activeRiddle.id).hint.en} Now, what is it?`, `Dokezo kidogo: ${riddle(s.activeRiddle.id).hint.sw} Sasa, ni nini?`);
       }
       const r = await run("check_riddle_answer", { answer: speech });
-      if (r.data.correct) {
-        return t(
-          `Eeeh! ${r.data.answer} You are right, ${name ?? "mjukuu wangu"}! Your head is sharp like a thorn. Another one? Kitendawili!`,
-          `Eeeh! ${r.data.answer} Umepata, ${name ?? "mjukuu wangu"}! Akili yako ni kali kama mwiba. Kingine? Kitendawili!`,
-        );
-      }
-      if (r.data.tries_left === 0) return t("Hmm, no, not that one either. Hehehe! Nipe mji! Which town do you give me?", "Hmm, hapana, si hicho pia. Hehehe! Nipe mji! Unanipa mji gani?");
-      const hint = r.data.hint ? ` ${t("Here is a hint:", "Dokezo:")} ${String(r.data.hint)}` : "";
-      return t(`Hmm, no, that is not it.${hint} Try again!`, `Hmm, hapana, si hicho.${hint} Jaribu tena!`);
+      return this.verdict(host, r);
     }
     // The caller set Kobe a riddle and he guessed.
     if (/my guess|nadhani/i.test(last) && /\?\s*$/.test(last)) {
       if (has(R.yes, n) && !has(R.no, n)) return t("Hehehe! The old tortoise still has it! Now my turn. Kitendawili!", "Hehehe! Kobe mzee bado anaweza! Sasa zamu yangu. Kitendawili!");
       const r = await run("record_town", { direction: "kobe_gives_caller" });
+      // "No, it's a pineapple!": they already told him the answer, so he does not ask for it.
+      const answer = theirAnswer(n);
+      if (answer) {
+        return t(
+          `Aiee, ${answer}! Of course! You stumped me, clever one. Then I must pay: nakupa mji wa ${r.data.town}. Now my turn. Kitendawili!`,
+          `Aiee, ${answer}! Kumbe! Umenishinda, mwerevu. Basi nalipa: nakupa mji wa ${r.data.town}. Sasa zamu yangu. Kitendawili!`,
+        );
+      }
       return t(`Aiee, you stumped me! Then I must pay. Nakupa mji wa ${r.data.town}. What was the answer, clever one?`, `Aiee, umenishinda! Basi nalipa. Nakupa mji wa ${r.data.town}. Jibu lilikuwa nini, mwerevu?`);
     }
+    if (/what was the answer|jibu lilikuwa nini/i.test(last)) {
+      const answer = theirAnswer(n) ?? speech;
+      return t(`Ahh, ${answer}! Clever, clever. I will chew on that one all night. Now my turn. Kitendawili!`, `Ahh, ${answer}! Hodari sana. Nitakitafuna usiku kucha. Sasa zamu yangu. Kitendawili!`);
+    }
     if (/\btega\W*$|set me your riddle|nitegee/i.test(last)) {
-      const guesses = ["a shadow", "the moon", "a calabash", "an egg", "the wind"];
-      const g = guesses[Math.floor(Math.random() * guesses.length)]!;
+      const g = GUESSES[s.lang][Math.floor(Math.random() * GUESSES[s.lang].length)]!;
       return t(`Hmm, hmm. Let this old head think... My guess: is it ${g}?`, `Hmm, hmm. Kichwa hiki cha zamani kifikiri... Nadhani: ni ${g}?`);
     }
     if (/kitendawili\W*$/i.test(last)) {
-      if (has(R.tega, n)) {
-        const r = await run("start_riddle", {});
-        if (!r.ok) return t("Aiee, you have heard every riddle I know! Let me tell you our story instead. Paukwa!", "Aiee, umesikia vitendawili vyote ninavyojua! Nikusimulie hadithi badala yake. Paukwa!");
-        return t(`Haya, sikiliza. ${r.data.riddle_sw} That means: ${r.data.riddle_en} What is it?`, `Haya, sikiliza. ${r.data.riddle_sw} Ni nini?`);
-      }
+      if (has(R.tega, n)) return this.askRiddle(host, run);
+      if (has(R.story, n) && !has(R.riddle, n)) return this.openStory(host, run);
+      if (has(R.no, n)) return t("Sawa, no riddle. Shall I tell you a story instead?", "Sawa, hakuna kitendawili. Nikusimulie hadithi badala yake?");
       return t("When I say Kitendawili, you say Tega! It means: go on, set it. Let us try again. Kitendawili!", "Nikisema Kitendawili, wewe unasema Tega! Haya, tujaribu tena. Kitendawili!");
     }
 
@@ -215,13 +315,14 @@ export class OfflineBrain {
     }
     if (/paukwa\W*$/i.test(last)) {
       if (pakawa(n) || has(R.yes, n)) return this.tellChapter(host, run);
+      if (has(R.riddle, n) && !has(R.story, n)) return "Kitendawili!";
       return t("When I say Paukwa, you say Pakawa! It means: let the story come. Let us try. Paukwa!", "Nikisema Paukwa, wewe unasema Pakawa! Haya, tujaribu. Paukwa!");
     }
     if (pakawa(n)) return this.tellChapter(host, run);
     if (/next chapter|go on|sura inayofuata|tuendelee/.test(lastN) && has(R.yes, n) && !has(R.no, n)) return this.tellChapter(host, run);
 
     if (n === "kitendawili") return t("Tega! Set me your riddle, and I will try my best.", "Tega! Nitegee kitendawili chako, nitajaribu.");
-    if (has(R.riddle, n)) return "Kitendawili!";
+    if (has(R.riddle, n) && !has(R.story, n)) return "Kitendawili!";
     if (has(R.story, n) || (s.memory.story.told > 0 && has(R.yes, n))) {
       if (/\bpaukwa\b/.test(n)) return t("Hehehe, Pakawa! But the storyteller says Paukwa, and that is me. Paukwa!", "Hehehe, Pakawa! Lakini msimulizi ndiye husema Paukwa, na huyo ni mimi. Paukwa!");
       return this.openStory(host, run);
@@ -236,6 +337,31 @@ export class OfflineBrain {
     );
   }
 
+  private async askRiddle(host: CallHost, run: RunTool): Promise<string> {
+    const t = (en: string, sw: string) => (host.state.lang === "sw" ? sw : en);
+    const r = await run("start_riddle", {});
+    if (!r.ok || !r.speak) return t("Aiee, you have heard every riddle I know! Let me tell you our story instead. Paukwa!", "Aiee, umesikia vitendawili vyote ninavyojua! Nikusimulie hadithi badala yake. Paukwa!");
+    return `Haya, sikiliza. ${r.speak}`;
+  }
+
+  /** Kobe's reply to a judged guess. */
+  private verdict(host: CallHost, r: ToolResult): string {
+    const s = host.state;
+    const t = (en: string, sw: string) => (s.lang === "sw" ? sw : en);
+    const name = s.forgotten ? undefined : s.memory.name;
+    if (!r.ok) return t("Eh, there is no riddle waiting. Shall I give you one? Kitendawili!", "Eh, hakuna kitendawili kinachosubiri. Nikupe kimoja? Kitendawili!");
+    if (r.data.one_guess_please) return t("Hehehe! One guess at a time, clever one. Which one do you choose?", "Hehehe! Jibu moja tu kwa wakati mmoja, mwerevu. Unachagua lipi?");
+    if (r.data.correct) {
+      return t(
+        `Eeeh! ${r.data.answer} You are right, ${name ?? "mjukuu wangu"}! Your head is sharp like a thorn. Another one? Kitendawili!`,
+        `Eeeh! ${r.data.answer} Umepata, ${name ?? "mjukuu wangu"}! Akili yako ni kali kama mwiba. Kingine? Kitendawili!`,
+      );
+    }
+    if (r.data.tries_left === 0) return t("Hmm, no, not that one either. Hehehe! Nipe mji! Which town do you give me?", "Hmm, hapana, si hicho pia. Hehehe! Nipe mji! Unanipa mji gani?");
+    const hint = r.data.hint ? ` ${t("Here is a hint:", "Dokezo:")} ${String(r.data.hint)}` : "";
+    return t(`Hmm, no, that is not it.${hint} Try again!`, `Hmm, hapana, si hicho.${hint} Jaribu tena!`);
+  }
+
   private async openStory(host: CallHost, run: RunTool): Promise<string> {
     const s = host.state;
     const t = (en: string, sw: string) => (s.lang === "sw" ? sw : en);
@@ -248,16 +374,9 @@ export class OfflineBrain {
     const t = (en: string, sw: string) => (s.lang === "sw" ? sw : en);
     const finished = s.memory.story.told >= CHAPTERS.length && !s.memory.story.awaitingChoice;
     const r = await run("continue_story", { restart: finished });
-    if (!r.ok) return t("Eh, my memory is tangled like a vine. Let us have a riddle instead. Kitendawili!", "Eh, kumbukumbu yangu imechanganyika. Tufanye kitendawili. Kitendawili!");
-    if (r.data.awaiting_choice) {
-      const c = r.data.choice as { question: string };
-      return t(`We stopped at a turning point. ${c.question}`, `Tulisimama njiani. ${c.question}`);
-    }
-    const beats = (r.data.beats as string[]).join(" ");
-    const head = t(`Chapter ${r.data.chapter}: ${r.data.title}.`, `Sura ya ${r.data.chapter}: ${r.data.title}.`);
-    const choice = r.data.choice as { question: string } | undefined;
-    if (choice) return `${head} ${beats} ${choice.question}`;
-    return `${head} ${beats} ${t("Did you like it, mjukuu wangu? Another time I can tell it again, with new choices.", "Umeipenda, mjukuu wangu? Siku nyingine nitaisimulia tena, kwa machaguo mapya.")}`;
+    if (!r.ok || !r.speak) return t("Eh, my memory is tangled like a vine. Let us have a riddle instead. Kitendawili!", "Eh, kumbukumbu yangu imechanganyika. Tufanye kitendawili. Kitendawili!");
+    if (r.data.ending) return `${r.speak} ${t("Another time I can tell it again, with new choices.", "Siku nyingine nitaisimulia tena, kwa machaguo mapya.")}`;
+    return r.speak;
   }
 
   private afterChoice(host: CallHost, label: string): string {
@@ -268,19 +387,37 @@ export class OfflineBrain {
     return t(`Ahh, so we ${label}! A wise choice, I will remember it. Shall I tell you the next chapter now?`, `Ahh, ${label}! Uchaguzi wa busara, nitaukumbuka. Nikusimulie sura inayofuata sasa?`);
   }
 
-  /** Claude spoke a little, then went quiet: finish the step that was under way. */
-  private async resume(host: CallHost): Promise<string> {
+  /** Claude went quiet after speaking or running a tool: finish the step that was under way. */
+  private resume(host: CallHost, spoke: boolean): string {
     const s = host.state;
     const t = (en: string, sw: string) => (s.lang === "sw" ? sw : en);
-    if (s.lastTool === "start_riddle" && s.activeRiddle && s.activeRiddle.tries === 0) {
+    const last = s.lastResult;
+    if (last?.name === "start_riddle" && s.activeRiddle && s.activeRiddle.tries === 0) {
       const r = riddle(s.activeRiddle.id);
       return t(`${r.sw} That means: ${r.en} What is it?`, `${r.sw} Ni nini?`);
     }
-    if (s.lastTool === "continue_story" && s.memory.story.told > 0) {
-      const i = s.memory.story.awaitingChoice ? CHAPTERS.findIndex((c) => c.id === s.memory.story.awaitingChoice) : s.memory.story.told - 1;
-      const ch = renderChapter(i, s.memory.story.choices, s.memory.name, s.lang as Lang);
-      return [ch.beats.join(" "), ch.choice?.question ?? ""].join(" ").trim();
+    if (last?.name === "continue_story" && last.speak) return last.speak;
+    if (last?.name === "check_riddle_answer") return this.verdict(host, { ok: true, summary: "", content: "", data: last.data });
+    if (last?.name === "record_town" && last.data.town) {
+      return last.data.towns_you_have_won_from_them
+        ? t(`Asante! ${last.data.town} is mine now. Hehehe! The answer was: ${last.data.answer} Another riddle? Kitendawili!`, `Asante! ${last.data.town} sasa ni wangu. Hehehe! Jibu lilikuwa: ${last.data.answer} Kitendawili kingine? Kitendawili!`)
+        : t(`Then I must pay: nakupa mji wa ${last.data.town}. Now my turn. Kitendawili!`, `Basi nalipa: nakupa mji wa ${last.data.town}. Sasa zamu yangu. Kitendawili!`);
     }
+    if (last?.name === "remember_caller" && s.memory.name && !s.forgotten) {
+      return t(`${s.memory.name}, I will keep your name safe in my shell. Now, shall we have a riddle, or a story?`, `${s.memory.name}, nitalitunza jina lako ndani ya gamba langu. Haya, kitendawili au hadithi?`);
+    }
+    if (spoke) return stumbleApology(s.lang);
     return t("Eh, where was I? My memory walks slowly, like me. A riddle, or our story?", "Eh, nilikuwa wapi? Kumbukumbu yangu hutembea polepole, kama mimi. Kitendawili au hadithi?");
   }
+}
+
+/** "No, it's a pineapple!" → "a pineapple". Null when they only said no. */
+function theirAnswer(n: string): string | null {
+  const rest = n
+    .replace(/^(no+|nope|hapana|wrong|not quite|si hivyo|sio)\b\s*/, "")
+    .replace(/^(babu|kobe)\b\s*/, "")
+    .replace(/^(the answer is|the answer was|answer is|it s|its|it is|it was|jibu ni|jibu lilikuwa|ni)\b\s*/, "")
+    .trim();
+  if (!rest || /^(no|nope|hapana|wrong|guess again|try again|jaribu tena)$/.test(rest) || rest.split(" ").length > 6) return null;
+  return rest;
 }

@@ -16,7 +16,8 @@ import type { Llm } from "./agent/llm.ts";
 import { OfflineBrain } from "./agent/offline.ts";
 import { greetingFor, memoryView } from "./kobe/memory.ts";
 import { parseInbound, type OutboundMessage } from "./relay/protocol.ts";
-import { KobeSession, type CallSetup, type Transport } from "./relay/session.ts";
+import { KobeSession, type CallSetup, type SessionDeps, type Transport } from "./relay/session.ts";
+import { TurnBudget } from "./budget.ts";
 import { LiveDialer, limiter, phoneProblem, placeTwilioCall, type Dialer } from "./telephony.ts";
 import { hangupTwiml, relayTwiml, sayTwiml } from "./twiml.ts";
 import type { Lang, Store } from "./store/types.ts";
@@ -32,12 +33,18 @@ export interface AppDeps {
   wordDelayMs?: number;
   ringTimeoutMs?: number;
   firstWordTimeoutMs?: number;
+  /** Timing overrides for every call (tests make these fast or switch them off). */
+  timing?: Partial<Pick<SessionDeps, "stallTimeoutMs" | "fillerAfterMs" | "idleNudgeMs" | "idleGoodbyeMs" | "speechMsPerChar" | "maxCallMs">>;
+  /** Claude turns allowed per UTC day across all calls (default from config). */
+  dailyTurnCap?: number;
 }
 
 export interface KobeApp {
   server: Server;
   bus: Bus;
   scheduler: CallbackScheduler;
+  /** Calls in progress (tests use this to check nothing leaks). */
+  sessions: Set<KobeSession>;
   close(): Promise<void>;
 }
 
@@ -78,7 +85,13 @@ export function createApp(deps: AppDeps): KobeApp {
   const callMeIpLimit = limiter(config.limits.callMePerIpPerHour);
   const callbackDemoLimit = limiter(12);
   const tokenLimit = limiter(60);
-  const simIpLimit = limiter(60);
+  const simIpLimit = limiter(config.limits.simPerIpPerHour);
+  const simClaudeIpLimit = limiter(config.limits.simClaudePerIpPerHour);
+  const simOpenByIp = new Map<string, number>();
+  const budget = new TurnBudget(deps.dailyTurnCap ?? config.llm.dailyTurnCap, clock);
+  const sessions = new Set<KobeSession>();
+  /** Live calls by memory key, so "Forget me" on the page reaches a call in progress. */
+  const liveFor = (key: string) => [...sessions].filter((s) => s.memoryKey === key);
 
   const visitorFrom = (req: Request): string | null => {
     const v = String((req.body as Record<string, unknown> | undefined)?.visitorId ?? "");
@@ -127,6 +140,8 @@ export function createApp(deps: AppDeps): KobeApp {
     await scheduler.cancelFor(key, false);
     await store.deleteJobsFor(key);
     await store.deleteMemory(key);
+    // A call still in progress must not write the memory back.
+    for (const s of liveFor(key)) s.forgetFromOutside();
     bus.emit(key, { type: "memory", memory: memoryView(null, []) });
     res.json({ ok: true });
   });
@@ -300,7 +315,7 @@ export function createApp(deps: AppDeps): KobeApp {
     if (url.pathname === "/sim") {
       if (simSessions >= config.limits.maxSimSessions) return reject(503, "Busy");
       if (!simIpLimit(clientIp(req))) return reject(429, "Too Many Requests");
-      return wss.handleUpgrade(req, socket, head, (ws) => attachSim(ws));
+      return wss.handleUpgrade(req, socket, head, (ws) => attachSim(ws, clientIp(req)));
     }
     reject(404, "Not Found");
   });
@@ -312,18 +327,23 @@ export function createApp(deps: AppDeps): KobeApp {
     close: () => ws.close(),
   });
 
-  const newSession = (ws: WebSocket) =>
-    new KobeSession({
+  const newSession = (ws: WebSocket, brain: Llm | null = llm) => {
+    const session = new KobeSession({
       store,
       bus,
       scheduler,
-      llm,
+      llm: brain,
       offline,
       transport: transportFor(ws),
       clock,
       wordDelayMs: deps.wordDelayMs,
       firstWordTimeoutMs: deps.firstWordTimeoutMs,
+      ...deps.timing,
+      allowClaude: () => budget.take(),
     });
+    sessions.add(session);
+    return session;
+  };
 
   /** Twilio ConversationRelay. Parameters come from our own TwiML, never from the caller. */
   function attachRelay(ws: WebSocket) {
@@ -361,6 +381,7 @@ export function createApp(deps: AppDeps): KobeApp {
     const done = () => {
       clearTimeout(limit);
       session.close();
+      sessions.delete(session);
     };
     ws.on("close", done);
     ws.on("error", done);
@@ -371,10 +392,16 @@ export function createApp(deps: AppDeps): KobeApp {
    * Twilio. The first message is a setup naming the visitor; the server
    * decides everything else.
    */
-  function attachSim(ws: WebSocket) {
+  function attachSim(ws: WebSocket, ip: string) {
     simSessions++;
     const transport = transportFor(ws);
-    const session = newSession(ws);
+    // The simulator is open to anyone, and every Claude turn costs money. Past
+    // these limits a call still works, on the offline brain.
+    const open = (simOpenByIp.get(ip) ?? 0) + 1;
+    simOpenByIp.set(ip, open);
+    const claudeOk = llm !== null && open <= config.limits.simClaudeConcurrentPerIp && simClaudeIpLimit(ip);
+    if (llm && !claudeOk) console.warn(`[sim] ${open} open calls or too many this hour from one address: this call uses the offline brain`);
+    const session = newSession(ws, claudeOk ? llm : null);
     let started = false;
     const limit = setTimeout(() => ws.close(4000, "time limit"), config.limits.maxCallSeconds * 1000);
     const fail = (why: string) => {
@@ -412,7 +439,11 @@ export function createApp(deps: AppDeps): KobeApp {
     const done = () => {
       clearTimeout(limit);
       simSessions = Math.max(0, simSessions - 1);
+      const left = (simOpenByIp.get(ip) ?? 1) - 1;
+      if (left > 0) simOpenByIp.set(ip, left);
+      else simOpenByIp.delete(ip);
       session.close();
+      sessions.delete(session);
     };
     ws.once("close", done);
     ws.on("error", () => transport.close());
@@ -422,6 +453,7 @@ export function createApp(deps: AppDeps): KobeApp {
     server,
     bus,
     scheduler,
+    sessions,
     close: async () => {
       scheduler.stop();
       bus.closeAll();

@@ -1,185 +1,430 @@
 {
-  "note": "Riddles marked traditional are East African folklore (vitendawili). The rest are original riddles written for Babu Kobe in the same style.",
+  "note": "Riddles marked traditional are well-known Swahili vitendawili from East African oral tradition (the wording follows the common school-book versions). The others are new riddles written for Babu Kobe in the same style; they are marked traditional: false so nobody mistakes them for folklore.",
   "riddles": [
     {
       "id": "egg",
       "traditional": true,
       "sw": "Nyumba yangu haina mlango.",
       "en": "My house has no door.",
-      "answers": ["egg", "eggs", "yai", "mayai"],
-      "reveal": { "en": "An egg!", "sw": "Yai!" },
-      "hint": { "en": "A hen knows this little house very well.", "sw": "Kuku anaijua nyumba hii ndogo vizuri sana." }
+      "answers": [
+        "egg",
+        "eggs",
+        "yai",
+        "mayai"
+      ],
+      "reveal": {
+        "en": "An egg!",
+        "sw": "Yai!"
+      },
+      "hint": {
+        "en": "A hen knows this little house very well.",
+        "sw": "Kuku anaijua nyumba hii ndogo vizuri sana."
+      }
     },
     {
       "id": "pineapple",
       "traditional": true,
       "sw": "Kuku wangu ametagia mibani.",
       "en": "My hen has laid her egg among the thorns.",
-      "answers": ["pineapple", "pineapples", "nanasi", "mananasi"],
-      "reveal": { "en": "A pineapple!", "sw": "Nanasi!" },
-      "hint": { "en": "It is sweet inside and wears a crown of spiky leaves.", "sw": "Ni tamu ndani, na huvaa taji la majani yenye miiba." }
+      "answers": [
+        "pineapple",
+        "pineapples",
+        "nanasi",
+        "mananasi"
+      ],
+      "reveal": {
+        "en": "A pineapple!",
+        "sw": "Nanasi!"
+      },
+      "hint": {
+        "en": "It is sweet inside and wears a crown of spiky leaves.",
+        "sw": "Ni tamu ndani, na huvaa taji la majani yenye miiba."
+      }
     },
     {
       "id": "shadow",
       "traditional": true,
       "sw": "Kila niendapo, ananifuata.",
       "en": "Wherever I go, he follows me.",
-      "answers": ["shadow", "shadows", "kivuli", "vivuli", "my shadow"],
-      "reveal": { "en": "Your shadow!", "sw": "Kivuli chako!" },
-      "hint": { "en": "The sun gives birth to him, and the night hides him.", "sw": "Jua humzaa, na usiku humficha." }
+      "answers": [
+        "shadow",
+        "shadows",
+        "kivuli",
+        "vivuli",
+        "my shadow"
+      ],
+      "reveal": {
+        "en": "Your shadow!",
+        "sw": "Kivuli chako!"
+      },
+      "hint": {
+        "en": "The sun gives birth to him, and the night hides him.",
+        "sw": "Jua humzaa, na usiku humficha."
+      }
     },
     {
       "id": "road",
       "traditional": true,
       "sw": "Kamba yangu ndefu, lakini haifungi kuni.",
       "en": "My rope is very long, but it cannot tie up firewood.",
-      "answers": ["road", "roads", "path", "paths", "pathway", "track", "street", "njia", "barabara", "kinjia"],
-      "reveal": { "en": "A road, a path!", "sw": "Njia!" },
-      "hint": { "en": "Your feet walk on it every day.", "sw": "Miguu yako hutembea juu yake kila siku." }
+      "answers": [
+        "road",
+        "roads",
+        "path",
+        "paths",
+        "pathway",
+        "track",
+        "street",
+        "njia",
+        "barabara",
+        "kinjia"
+      ],
+      "reveal": {
+        "en": "A road, a path!",
+        "sw": "Njia!"
+      },
+      "hint": {
+        "en": "Your feet walk on it every day.",
+        "sw": "Miguu yako hutembea juu yake kila siku."
+      }
     },
     {
       "id": "drum",
       "traditional": true,
       "sw": "Nikimpiga mwanangu, watu hucheza.",
       "en": "When I beat my child, people dance.",
-      "answers": ["drum", "drums", "ngoma", "a drum"],
-      "reveal": { "en": "A drum!", "sw": "Ngoma!" },
-      "hint": { "en": "You will hear it at every wedding.", "sw": "Utaisikia kila harusi." }
+      "answers": [
+        "drum",
+        "drums",
+        "ngoma",
+        "a drum"
+      ],
+      "reveal": {
+        "en": "A drum!",
+        "sw": "Ngoma!"
+      },
+      "hint": {
+        "en": "You will hear it at every wedding.",
+        "sw": "Utaisikia kila harusi."
+      }
     },
     {
       "id": "umbrella",
       "traditional": true,
       "sw": "Nyumba yangu kubwa, lakini ina nguzo moja tu.",
       "en": "My house is big, but it stands on only one pole.",
-      "answers": ["umbrella", "umbrellas", "mwavuli", "miavuli", "brolly"],
-      "reveal": { "en": "An umbrella!", "sw": "Mwavuli!" },
-      "hint": { "en": "You open it when the rain comes.", "sw": "Unaufungua mvua inaponyesha." }
+      "answers": [
+        "umbrella",
+        "umbrellas",
+        "mwavuli",
+        "miavuli",
+        "brolly"
+      ],
+      "reveal": {
+        "en": "An umbrella!",
+        "sw": "Mwavuli!"
+      },
+      "hint": {
+        "en": "You open it when the rain comes.",
+        "sw": "Unaufungua mvua inaponyesha."
+      }
     },
     {
       "id": "comb",
       "traditional": true,
-      "sw": "Ana meno mengi, lakini hali chakula.",
-      "en": "It has many teeth, but it never eats.",
-      "answers": ["comb", "combs", "kitana", "chanuo", "shanuo", "hair comb"],
-      "reveal": { "en": "A comb!", "sw": "Kitana!" },
-      "hint": { "en": "It visits your hair every morning.", "sw": "Hutembelea nywele zako kila asubuhi." }
+      "sw": "Ana meno, lakini hang'ati.",
+      "en": "It has teeth, but it never bites.",
+      "answers": [
+        "comb",
+        "combs",
+        "kitana",
+        "chanuo",
+        "shanuo",
+        "hair comb"
+      ],
+      "reveal": {
+        "en": "A comb!",
+        "sw": "Kitana!"
+      },
+      "hint": {
+        "en": "It visits your hair every morning.",
+        "sw": "Hutembelea nywele zako kila asubuhi."
+      }
     },
     {
       "id": "bird",
       "traditional": true,
-      "sw": "Hujenga nyumba bila mikono.",
-      "en": "He builds a house without any hands.",
-      "answers": ["bird", "birds", "weaver", "weaver bird", "ndege", "nyuni", "kiota", "nest"],
-      "reveal": { "en": "A bird, building its nest!", "sw": "Ndege, akijenga kiota chake!" },
-      "hint": { "en": "His house hangs in a tree, and he sings in the morning.", "sw": "Nyumba yake huning'inia mtini, naye huimba asubuhi." }
+      "sw": "Ajenga ingawa hana mikono.",
+      "en": "He builds, although he has no hands.",
+      "answers": [
+        "bird",
+        "birds",
+        "weaver",
+        "weaver bird",
+        "ndege",
+        "nyuni",
+        "kiota",
+        "nest"
+      ],
+      "reveal": {
+        "en": "A bird, building its nest!",
+        "sw": "Ndege, akijenga kiota chake!"
+      },
+      "hint": {
+        "en": "His house hangs in a tree, and he sings in the morning.",
+        "sw": "Nyumba yake huning'inia mtini, naye huimba asubuhi."
+      }
     },
     {
       "id": "eyes",
       "traditional": true,
       "sw": "Popo mbili zavuka mto.",
       "en": "Two bats cross the river.",
-      "answers": ["eyes", "eye", "my eyes", "macho", "jicho"],
-      "reveal": { "en": "Your two eyes, looking across!", "sw": "Macho yako mawili!" },
-      "hint": { "en": "You are using them to read, and you close them to sleep.", "sw": "Unayatumia kusoma, na unayafumba kulala." }
+      "answers": [
+        "eyes",
+        "eye",
+        "my eyes",
+        "macho",
+        "jicho"
+      ],
+      "reveal": {
+        "en": "Your two eyes, looking across!",
+        "sw": "Macho yako mawili!"
+      },
+      "hint": {
+        "en": "You are using them to read, and you close them to sleep.",
+        "sw": "Unayatumia kusoma, na unayafumba kulala."
+      }
     },
     {
       "id": "fire",
       "traditional": false,
       "sw": "Nikimlisha hukua, nikimnywesha maji hufa.",
       "en": "When I feed him he grows, but when I give him water he dies.",
-      "answers": ["fire", "fires", "flame", "moto", "the fire"],
-      "reveal": { "en": "Fire!", "sw": "Moto!" },
-      "hint": { "en": "Grandmothers cook on him, and he eats firewood.", "sw": "Bibi hupika juu yake, naye hula kuni." }
+      "answers": [
+        "fire",
+        "fires",
+        "flame",
+        "moto",
+        "the fire"
+      ],
+      "reveal": {
+        "en": "Fire!",
+        "sw": "Moto!"
+      },
+      "hint": {
+        "en": "Grandmothers cook on him, and he eats firewood.",
+        "sw": "Bibi hupika juu yake, naye hula kuni."
+      }
     },
     {
       "id": "smoke",
       "traditional": false,
       "sw": "Hupanda juu bila ngazi.",
       "en": "He climbs up to the sky without a ladder.",
-      "answers": ["smoke", "moshi", "steam", "mvuke"],
-      "reveal": { "en": "Smoke!", "sw": "Moshi!" },
-      "hint": { "en": "He is born from the fire.", "sw": "Huzaliwa na moto." }
+      "answers": [
+        "smoke",
+        "moshi",
+        "steam",
+        "mvuke"
+      ],
+      "reveal": {
+        "en": "Smoke!",
+        "sw": "Moshi!"
+      },
+      "hint": {
+        "en": "He is born from the fire.",
+        "sw": "Huzaliwa na moto."
+      }
     },
     {
       "id": "stars",
       "traditional": false,
       "sw": "Nilitawanya mbegu zangu juu ya nguo nyeusi, na mchana hakuna anayeziona.",
       "en": "I scattered my seeds across a black cloth, and in the daytime nobody can find them.",
-      "answers": ["stars", "star", "nyota", "the stars"],
-      "reveal": { "en": "The stars!", "sw": "Nyota!" },
-      "hint": { "en": "Look up on a clear night.", "sw": "Tazama juu usiku usio na mawingu." }
+      "answers": [
+        "stars",
+        "star",
+        "nyota",
+        "the stars"
+      ],
+      "reveal": {
+        "en": "The stars!",
+        "sw": "Nyota!"
+      },
+      "hint": {
+        "en": "Look up on a clear night.",
+        "sw": "Tazama juu usiku usio na mawingu."
+      }
     },
     {
       "id": "tongue",
       "traditional": false,
       "sw": "Mlinzi mwekundu anaishi katikati ya askari weupe.",
       "en": "A red guard lives among white soldiers.",
-      "answers": ["tongue", "ulimi", "my tongue"],
-      "reveal": { "en": "Your tongue, among your teeth!", "sw": "Ulimi, katikati ya meno!" },
-      "hint": { "en": "It tastes your food first.", "sw": "Huonja chakula chako kwanza." }
+      "answers": [
+        "tongue",
+        "ulimi",
+        "my tongue"
+      ],
+      "reveal": {
+        "en": "Your tongue, among your teeth!",
+        "sw": "Ulimi, katikati ya meno!"
+      },
+      "hint": {
+        "en": "It tastes your food first.",
+        "sw": "Huonja chakula chako kwanza."
+      }
     },
     {
       "id": "bananas",
       "traditional": false,
       "sw": "Mama mmoja, watoto wengi, wote wamevaa makoti ya njano.",
       "en": "One mother, many children, and all of them wear yellow coats.",
-      "answers": ["banana", "bananas", "ndizi", "a bunch of bananas", "mkungu"],
-      "reveal": { "en": "Bananas!", "sw": "Ndizi!" },
-      "hint": { "en": "Monkeys love them.", "sw": "Nyani huzipenda sana." }
+      "answers": [
+        "banana",
+        "bananas",
+        "ndizi",
+        "a bunch of bananas",
+        "mkungu"
+      ],
+      "reveal": {
+        "en": "Bananas!",
+        "sw": "Ndizi!"
+      },
+      "hint": {
+        "en": "Monkeys love them.",
+        "sw": "Nyani huzipenda sana."
+      }
     },
     {
       "id": "moon",
       "traditional": false,
       "sw": "Taa ya babu haihitaji mafuta, na kila usiku hubadilisha umbo lake.",
       "en": "Grandfather's lamp needs no oil, and every night it changes its shape.",
-      "answers": ["moon", "the moon", "mwezi"],
-      "reveal": { "en": "The moon!", "sw": "Mwezi!" },
-      "hint": { "en": "It visits at night; sometimes round, sometimes thin like a smile.", "sw": "Hutembelea usiku; mara mviringo, mara mwembamba kama tabasamu." }
+      "answers": [
+        "moon",
+        "the moon",
+        "mwezi"
+      ],
+      "reveal": {
+        "en": "The moon!",
+        "sw": "Mwezi!"
+      },
+      "hint": {
+        "en": "It visits at night; sometimes round, sometimes thin like a smile.",
+        "sw": "Hutembelea usiku; mara mviringo, mara mwembamba kama tabasamu."
+      }
     },
     {
       "id": "coconut",
       "traditional": false,
       "sw": "Kuna maji ndani ya nyumba yangu juu kabisa, na mvua haikuyaleta.",
       "en": "There is water in my house high up in the sky, and the rain did not bring it.",
-      "answers": ["coconut", "coconuts", "nazi", "dafu", "madafu"],
-      "reveal": { "en": "A coconut!", "sw": "Dafu, nazi!" },
-      "hint": { "en": "It grows on a tall palm tree at the coast.", "sw": "Huota juu ya mnazi mrefu pwani." }
+      "answers": [
+        "coconut",
+        "coconuts",
+        "nazi",
+        "dafu",
+        "madafu"
+      ],
+      "reveal": {
+        "en": "A coconut!",
+        "sw": "Dafu, nazi!"
+      },
+      "hint": {
+        "en": "It grows on a tall palm tree at the coast.",
+        "sw": "Huota juu ya mnazi mrefu pwani."
+      }
     },
     {
       "id": "maize",
       "traditional": false,
       "sw": "Bibi amevaa shuka nyingi, na nywele zake ni za dhahabu.",
       "en": "Grandmother wears many shawls, and her hair is made of gold.",
-      "answers": ["maize", "corn", "mahindi", "hindi", "a cob", "maize cob", "corn cob"],
-      "reveal": { "en": "A maize cob!", "sw": "Hindi!" },
-      "hint": { "en": "We roast it by the road in the evening.", "sw": "Tunaichoma kando ya barabara jioni." }
+      "answers": [
+        "maize",
+        "corn",
+        "mahindi",
+        "hindi",
+        "a cob",
+        "maize cob",
+        "corn cob"
+      ],
+      "reveal": {
+        "en": "A maize cob!",
+        "sw": "Hindi, mahindi!"
+      },
+      "hint": {
+        "en": "We roast it by the road in the evening.",
+        "sw": "Tunalichoma kando ya barabara jioni."
+      }
     },
     {
       "id": "rain",
       "traditional": false,
       "sw": "Hupiga ngoma juu ya paa bila mikono.",
       "en": "He plays the drum on the roof, without any hands.",
-      "answers": ["rain", "rains", "mvua", "raindrops", "the rain"],
-      "reveal": { "en": "The rain!", "sw": "Mvua!" },
-      "hint": { "en": "The farmers pray for him.", "sw": "Wakulima humwombea." }
+      "answers": [
+        "rain",
+        "rains",
+        "mvua",
+        "raindrops",
+        "the rain"
+      ],
+      "reveal": {
+        "en": "The rain!",
+        "sw": "Mvua!"
+      },
+      "hint": {
+        "en": "The farmers pray for him.",
+        "sw": "Wakulima humwombea."
+      }
     },
     {
       "id": "tortoise",
       "traditional": false,
       "sw": "Nyumba yangu naibeba mgongoni, kila ninapokwenda.",
       "en": "I carry my house on my back, wherever I go.",
-      "answers": ["tortoise", "turtle", "kobe", "snail", "konokono", "babu kobe", "a tortoise"],
-      "reveal": { "en": "A tortoise. Me! Hehe.", "sw": "Kobe. Mimi! Hehe." },
-      "hint": { "en": "You are speaking to him right now.", "sw": "Unaongea naye sasa hivi." }
+      "answers": [
+        "tortoise",
+        "turtle",
+        "kobe",
+        "snail",
+        "konokono",
+        "babu kobe",
+        "a tortoise"
+      ],
+      "reveal": {
+        "en": "A tortoise. Me! Hehe.",
+        "sw": "Kobe. Mimi! Hehe."
+      },
+      "hint": {
+        "en": "You are speaking to him right now.",
+        "sw": "Unaongea naye sasa hivi."
+      }
     },
     {
       "id": "wind",
       "traditional": false,
       "sw": "Unanisikia lakini huwezi kuniona; nasukuma miti bila mikono.",
       "en": "You can hear me but you cannot see me; I push the trees without hands.",
-      "answers": ["wind", "the wind", "upepo", "breeze", "air", "hewa"],
-      "reveal": { "en": "The wind!", "sw": "Upepo!" },
-      "hint": { "en": "It makes the kites fly.", "sw": "Hurusha tiara angani." }
+      "answers": [
+        "wind",
+        "the wind",
+        "upepo",
+        "breeze",
+        "air",
+        "hewa"
+      ],
+      "reveal": {
+        "en": "The wind!",
+        "sw": "Upepo!"
+      },
+      "hint": {
+        "en": "It makes the kites fly.",
+        "sw": "Hurusha tiara angani."
+      }
     }
   ]
 }

@@ -62,7 +62,12 @@ try {
   const story = await turn(c1, "Now can you tell me a story?");
   check("opens the story ritual with Paukwa", () => assert.match(story, /paukwa/i));
   const ch1 = await turn(c1, "Pakawa!", 3500);
-  check("chapter one has the caller's name in it", () => assert.match(ch1, /Amani/));
+  // The whole chapter must arrive in this turn, not a lead-in followed by silence.
+  check("chapter one is told in the same turn, with the caller's name and the choice", () => {
+    assert.match(ch1, /Amani/);
+    assert.match(ch1, /Whispering Forest/);
+    assert.match(ch1, /One:.*Two:/s);
+  });
   await turn(c1, "The forest! Let's go through the forest.");
   const afterChoice = await memory();
   check("story choice saved (forest)", () => assert.equal(afterChoice?.story.choices.path, "forest"));
@@ -107,9 +112,9 @@ console.log("\n=== Time to first word");
 for (const t of timings) console.log(`  ${String(t.ms ?? "-").padStart(6)} ms  ${t.turn.slice(0, 60)}`);
 console.log(`  median ${Math.round(median)} ms, p90 ${ms[Math.floor(ms.length * 0.9)] ?? "-"} ms, max ${ms.at(-1) ?? "-"} ms over ${ms.length} turns`);
 
-if (failures.length) {
-  console.log(`\nFAILED (${failures.length}):\n - ${failures.join("\n - ")}`);
-  process.exit(1);
-}
-console.log("\nSmoke test passed.");
-process.exit(0);
+// Exit non-zero on any failed check, after stdout has drained (a pipe can lose the tail otherwise).
+const code = failures.length ? 1 : 0;
+console.log(failures.length ? `\nFAILED (${failures.length}):\n - ${failures.join("\n - ")}` : "\nSmoke test passed.");
+process.exitCode = code;
+await new Promise<void>((r) => process.stdout.write("", () => r()));
+process.exit(code);

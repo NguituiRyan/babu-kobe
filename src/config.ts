@@ -27,8 +27,25 @@ export const config = {
     model: env("LLM_MODEL", "claude-opus-5-5"),
     effort: effortFrom(env("LLM_EFFORT", "low")),
     fast: env("LLM_FAST") === "1",
-    /** Give up on a Claude turn (and let the offline brain answer) if nothing audible arrives by then. */
-    firstWordTimeoutMs: num("LLM_FIRST_WORD_TIMEOUT_MS", 9000),
+    /** Give up on a Claude request (and let the offline brain answer) if the stream shows no sign of life by then. */
+    firstWordTimeoutMs: num("LLM_FIRST_WORD_TIMEOUT_MS", 3000),
+    /** Once the stream is going, give up if it then goes quiet this long. */
+    stallTimeoutMs: num("LLM_STALL_TIMEOUT_MS", 8000),
+    /** Say a short "Hmm..." if nothing has been heard on this turn after this long (0 = never). */
+    fillerAfterMs: num("FILLER_AFTER_MS", 1500),
+    /** At most this many Claude turns per UTC day across all calls; after that the offline brain answers. */
+    dailyTurnCap: num("LLM_DAILY_TURN_CAP", 3000),
+  },
+
+  call: {
+    /** Caller silent this long after Kobe stops talking: an in-character nudge (0 = never). */
+    idleNudgeMs: num("IDLE_NUDGE_SECONDS", 20) * 1000,
+    /** Still silent this long after the nudge: a warm goodbye and hang up. */
+    idleGoodbyeMs: num("IDLE_GOODBYE_SECONDS", 25) * 1000,
+    /** Rough speaking pace of the TTS voice, to guess when Kobe's words finish playing. */
+    speechMsPerChar: num("SPEECH_MS_PER_CHAR", 70),
+    /** ConversationRelay `events` attribute; speaker-events tells us when Kobe's audio stops. Empty = off. */
+    relayEvents: env("RELAY_EVENTS", "speaker-events"),
   },
 
   storage: {
@@ -74,6 +91,12 @@ export const config = {
     callMePerIpPerHour: num("CALL_ME_MAX_PER_IP_PER_HOUR", 3),
     maxCallSeconds: num("MAX_CALL_SECONDS", 900),
     maxSimSessions: num("MAX_SIM_SESSIONS", 16),
+    /** Simulator calls from one IP that may use Claude at once; more get the offline brain. */
+    simClaudeConcurrentPerIp: num("SIM_CLAUDE_CONCURRENT_PER_IP", 3),
+    /** Simulator calls per IP per hour that may use Claude; more get the offline brain. */
+    simClaudePerIpPerHour: num("SIM_CLAUDE_PER_IP_PER_HOUR", 20),
+    /** Simulator calls per IP per hour at all (a hard limit). */
+    simPerIpPerHour: num("SIM_MAX_PER_IP_PER_HOUR", 60),
     maxPendingCallbacks: num("CALLBACK_MAX_PENDING", 200),
   },
 };
