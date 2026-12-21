@@ -275,9 +275,10 @@ export class KobeSession implements CallHost {
     const name = String(msg.name ?? "");
     const raw = msg.value;
     const on = raw === true || raw === "on" || raw === "true" || raw === "started";
-    if (name && !this.seenInfo.has(name)) {
+    if (!this.seenInfo.has(name)) {
+      // Logged whole, once per kind, so the real shape can be checked on the first live call.
       this.seenInfo.add(name);
-      console.log(`[call ${this.state.callId}] info ${name}=${JSON.stringify(raw)}`);
+      console.log(`[call ${this.state.callId}] info ${JSON.stringify(msg).slice(0, 300)}`);
     }
     if (name === "clientSpeaking" && on) return this.callerActive();
     if (name === "agentSpeaking" && !on) {

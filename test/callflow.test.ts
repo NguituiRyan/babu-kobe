@@ -546,6 +546,27 @@ describe("a slow second round after a tool", () => {
   });
 });
 
+describe("a riddle duel in Kiswahili", () => {
+  it("verdicts and towns are spoken in Kiswahili, with the count in words", async () => {
+    const k = await startKobe();
+    try {
+      const { call } = await SimCall.open(k.ws, newVisitor());
+      await call.say("Tuongee Kiswahili");
+      assert.match(await call.say("Nipe kitendawili"), /Kitendawili!$/);
+      assert.match(await call.say("Tega!"), /Ni nini\?$/);
+      assert.match(await call.say("ni jiwe"), /^Eh-eh, si hilo\. Dokezo: .* Jaribu tena!$/);
+      assert.match(await call.say("Nimeshindwa"), /Nipe mji!/);
+      assert.match(await call.say("Nakupa mji wa Lamu"), /^Asante! Lamu sasa ni wangu\. .* Sasa nina mji mmoja kutoka kwako: Lamu\. Kitendawili kingine\? Kitendawili!$/);
+      await call.say("Tega!");
+      await call.say("Nimeshindwa");
+      assert.match(await call.say("Nakupa mji wa Kisumu"), /Sasa nina miji miwili kutoka kwako: Lamu, Kisumu\./);
+      await call.hangUp();
+    } finally {
+      await k.close();
+    }
+  });
+});
+
 describe("the caller stumps Kobe", () => {
   it("pays a town and never asks for the answer they already gave", async () => {
     const k = await startKobe();

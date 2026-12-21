@@ -8,9 +8,11 @@ This is a separate entry from Chama Line (`../twilio-voice/`, Track 1). The rule
 
 - `npm run build`: typecheck, then esbuild bundles (`dist/server.js`, `public/app.js`).
 - `npm test`: offline unit and end-to-end tests over `/sim` (offline brain plus a scripted fake Claude). No keys.
-- `npm run smoke`: real Claude, two calls plus three jailbreaks, prints first-word latency. Uses `.env`. Costs cents.
+- `npm run smoke`: real Claude, two calls plus eight jailbreak and safety attempts, prints first-word latency, exits non-zero on a failed check. Uses `.env`. Costs cents.
+- `npm run live:sw`: real Claude, a Kiswahili-English code-mixed call with first-word latency. Costs cents.
+- `npm run package:azure`: build and pack `deploy/babukobe.zip` for Azure App Service. Hosting: `DEPLOY.md`; go-live steps: `GO-LIVE.md`.
 - `npm run sim -- <name>`: terminal simulator.
-- `npm start` (after build) or `npm run dev`. Default port 8080.
+- `npm start` (after build) or `npm run dev`. Default port 8080 (`PORT`). Node 22.9+.
 
 ## Layout
 
@@ -29,7 +31,9 @@ This is a separate entry from Chama Line (`../twilio-voice/`, Track 1). The rule
 - Claude: `claude-opus-5-5`, adaptive thinking, effort `low`, `fallbacks: "default"` with the `server-side-fallback-2026-07-01` beta, `eager_input_streaming` on tools, zod-validate every tool input, handle `refusal` and `max_tokens`.
 - Message history is append-only. Never edit or trim past turns; pass thinking blocks back unchanged. Corrections (barge-in, fallbacks) go in a note on the next user turn.
 - The system prompt stays static so it caches. Per-call context goes in the first user turn.
-- Game state is decided by code, never by the model: answers, towns, choices, callbacks.
+- Game state is decided by code, never by the model: answers, towns, choices, callbacks. Riddles, verdicts, towns and chapters are spoken from the tool result (`ToolResult.speak`), not retold by the model.
+- Never leave the line silent: fillers after `FILLER_AFTER_MS`, offline brain on stalls, errors and wordless rounds, idle nudge then goodbye.
+- Kobe is honest inside the character: a storytelling tortoise whose voice comes from a computer. Never claims to be human, never denies the computer voice.
 - Children may call: keep only a first name, a language and one volunteered detail. Never ask for surname, school, address or phone number.
 - Original stories only; traditional riddles are fine; no real people or brands.
 - Everything must work without Twilio (simulator mode). Twilio switches on when its env vars are set.

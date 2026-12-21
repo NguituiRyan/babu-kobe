@@ -89,7 +89,7 @@ Kobe's system prompt is static and cached. Per-call memory goes in the first use
 
 If Claude errors, refuses, or produces nothing within 3 s, the **offline brain** (a rule-based Kobe) answers that turn, so a call never goes silent. If Claude fails after Kobe has started speaking, he apologises in character ("Forgive this old tortoise, my thoughts wandered off like a goat") and the offline brain carries the turn on. With no API key, or when the public demo's daily Claude budget is used up, the whole demo runs on it.
 
-**Measured latency** (`npm run smoke` and `npm run live:sw`, real Claude Opus 5.5, from Nairobi, 22 Dec 2026): time from the caller's words arriving to Kobe's first spoken word was median 1.3 s, p90 1.5 s, max 1.5 s over 19 turns, and median 1.5 s, max 1.5 s over 7 Kiswahili turns. That first word is often a short filler, and the figure is the local simulator only: on a phone call, Twilio's speech recognition and text-to-speech add their own time on top.
+**Measured latency** (`npm run smoke` and `npm run live:sw` on the final code, real Claude Opus 5.5, run from Nairobi on 22 Dec 2026): from the caller's words arriving at the server to Kobe's first spoken word, median 1.18 s, p90 1.27 s, max 1.29 s over 19 English turns, and median 1.20 s, max 1.24 s over 7 Kiswahili turns. That first word is often a short filler ("Hmm...", fired at 1.2 s if Claude has not spoken yet), so Claude's own first words can come later. These are local simulator figures: on a phone call, Twilio's speech recognition and text-to-speech add their own time on top.
 
 ### Memory and privacy
 

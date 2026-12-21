@@ -266,13 +266,20 @@ async function checkRiddle(host: CallHost, input: z.infer<typeof S.check_riddle_
   const left = Math.max(0, MAX_TRIES - s.activeRiddle.tries);
   if (left === 0) {
     s.lastRiddle = { id: r.id, outcome: "pending-town" };
-    const speak = sw ? "Eh-eh, si hicho pia. Hehehe! Nipe mji! Unanipa mji gani?" : "Eh-eh, not that one either. Hehehe! Nipe mji! Which town do you give me?";
+    const speak = sw ? "Eh-eh, si hilo pia. Hehehe! Nipe mji! Unanipa mji gani?" : "Eh-eh, not that one either. Hehehe! Nipe mji! Which town do you give me?";
     return said(speak, `"${input.answer}" is wrong; no tries left`, { correct: false, tries_left: 0, next: "When they name a town, call record_town." });
   }
   const hint = !s.activeRiddle.hintGiven ? r.hint[s.lang] : undefined;
   if (hint) s.activeRiddle.hintGiven = true;
-  const speak = sw ? `Eh-eh, si hicho.${hint ? ` Dokezo: ${hint}` : ""} Jaribu tena!` : `Eh-eh, that is not it.${hint ? ` Here is a hint: ${hint}` : ""} Try again!`;
+  const speak = sw ? `Eh-eh, si hilo.${hint ? ` Dokezo: ${hint}` : ""} Jaribu tena!` : `Eh-eh, that is not it.${hint ? ` Here is a hint: ${hint}` : ""} Try again!`;
   return said(speak, `"${input.answer}" is wrong; ${left} ${left === 1 ? "try" : "tries"} left`, { correct: false, tries_left: left, ...(hint ? { hint } : {}) });
+}
+
+/** "miji miwili": Kiswahili numbers agree with mji/miji (m-mi class); spelled out so the voice reads them right. */
+function mijiCount(n: number): string {
+  if (n === 1) return "mji mmoja";
+  const words = ["", "", "miwili", "mitatu", "minne", "mitano", "sita", "saba", "minane", "tisa", "kumi"];
+  return `miji ${words[n] ?? String(n)}`;
 }
 
 async function recordTown(host: CallHost, input: z.infer<typeof S.record_town>): Promise<ToolResult> {
@@ -300,7 +307,7 @@ async function recordTown(host: CallHost, input: z.infer<typeof S.record_town>):
   const sw = s.lang === "sw";
   const towns = m.townsWon;
   const speak = sw
-    ? `Asante! ${town} sasa ni wangu. Hehehe! Jibu lilikuwa: ${r.reveal.sw} Sasa nina miji ${towns.length} kutoka kwako: ${towns.join(", ")}. Kitendawili kingine? Kitendawili!`
+    ? `Asante! ${town} sasa ni wangu. Hehehe! Jibu lilikuwa: ${r.reveal.sw} Sasa nina ${mijiCount(towns.length)} kutoka kwako: ${towns.join(", ")}. Kitendawili kingine? Kitendawili!`
     : `Asante! ${town} is mine now. Hehehe! The answer was: ${r.reveal.en} Now I have ${towns.length === 1 ? "one town" : `${towns.length} towns`} from you: ${towns.join(", ")}. Another riddle? Kitendawili!`;
   return {
     ...ok(`caller gave Kobe ${town}`, {
