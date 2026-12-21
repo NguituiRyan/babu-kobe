@@ -2,7 +2,7 @@
 // Postgres). The schema migration is idempotent and runs at start-up.
 
 import pg from "pg";
-import { normalizeMemory, type CallbackJob, type CallerMemory, type Store } from "./types.ts";
+import { normalizeMemory, type CallbackJob, type CallbackStatus, type CallerMemory, type Store } from "./types.ts";
 
 export const MIGRATION = `
 create table if not exists kobe_callers (
@@ -73,6 +73,10 @@ export class PostgresStore implements Store {
   }
   async jobsFor(memoryKey: string) {
     const r = await this.pool.query<{ data: CallbackJob }>("select data from kobe_callbacks where memory_key = $1 order by due_at", [memoryKey]);
+    return r.rows.map((x) => x.data);
+  }
+  async jobsWithStatus(status: CallbackStatus) {
+    const r = await this.pool.query<{ data: CallbackJob }>("select data from kobe_callbacks where status = $1 order by due_at limit 500", [status]);
     return r.rows.map((x) => x.data);
   }
   async deleteJobsFor(memoryKey: string) {

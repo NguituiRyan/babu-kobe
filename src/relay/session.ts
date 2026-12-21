@@ -528,18 +528,20 @@ export class KobeSession implements CallHost {
     let substantive = false; // Claude's own words (or a tool's read-aloud), not only a filler
     let toolsRan = false;
     let open = false; // an utterance is streaming and has not been closed with last:true
+    let heardAnything = false; // any words at all have gone down the line this turn
     let unreported: string[] = []; // fillers said that Claude has not been told about yet
     const live = () => !this.aborted && !this.ended;
     const send = (token: string) => {
       transport.send({ type: "text", token, last: false });
       open = true;
+      if (token.trim()) heardAnything = true;
     };
     const closeLine = () => {
       if (open && !this.ended) transport.send({ type: "text", token: "", last: true });
       open = false;
     };
     const filler = (line: string) => {
-      if (!live() || spoken.trim()) return;
+      if (!live() || heardAnything) return;
       send(`${line} `);
       spoken = line;
       unreported.push(line);
@@ -551,6 +553,8 @@ export class KobeSession implements CallHost {
     const finish = (outcome: ClaudeOutcome): ClaudeOutcome => {
       if (thinking) clearTimeout(thinking);
       if (outcome.status === "aborted") {
+        // Close the cut-off line so the next reply starts fresh (Twilio has already stopped playing it).
+        closeLine();
         this.flushTranscript(spoken, true);
         if (spoken.trim()) {
           this.lastFull = spoken;
@@ -652,6 +656,7 @@ export class KobeSession implements CallHost {
       if (speech.length && live()) {
         const text = speech.join(" ");
         transport.send({ type: "text", token: text, last: true });
+        heardAnything = true;
         spoken = join(spoken, text);
         substantive = true;
       }
@@ -703,7 +708,11 @@ export class KobeSession implements CallHost {
     const parts = text.match(/\S+\s*/g) ?? [];
     let said = "";
     for (const p of parts) {
-      if (this.aborted || this.ended) return said.trim();
+      if (this.aborted || this.ended) {
+        // Cut off: close the line so the next reply starts fresh.
+        if (said && !this.ended) transport.send({ type: "text", token: "", last: true });
+        return said.trim();
+      }
       transport.send({ type: "text", token: p, last: false });
       said += p;
       if (delay) await sleep(delay);

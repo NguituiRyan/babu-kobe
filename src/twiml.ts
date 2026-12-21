@@ -42,6 +42,8 @@ export function relayTwiml(o: RelayTwiml): string {
     interruptible: "any",
     dtmfDetection: "true",
     hints: SPEECH_HINTS.join(","),
+    // speaker-events tell the server when Kobe's audio stops, for the silence nudge and the goodbye.
+    events: config.call.relayEvents || undefined,
   });
   const languages = (["en", "sw"] as const)
     .map((l) =>

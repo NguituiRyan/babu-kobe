@@ -1,5 +1,5 @@
 {
-  "note": "Riddles marked traditional are well-known Swahili vitendawili from East African oral tradition (the wording follows the common school-book versions). The others are new riddles written for Babu Kobe in the same style; they are marked traditional: false so nobody mistakes them for folklore.",
+  "note": "traditional: true marks well-known Swahili vitendawili from East African oral tradition, in their common school-book wording. traditional: false marks riddles written new for Babu Kobe in the same style (the bird one may also be traditional, but we could not confirm it, so it is not claimed). Keep README and SUBMISSION in step with these counts.",
   "riddles": [
     {
       "id": "egg",
@@ -153,7 +153,7 @@
     },
     {
       "id": "bird",
-      "traditional": true,
+      "traditional": false,
       "sw": "Ajenga ingawa hana mikono.",
       "en": "He builds, although he has no hands.",
       "answers": [

@@ -4,7 +4,7 @@
 
 import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
 import path from "node:path";
-import { normalizeMemory, type CallbackJob, type CallerMemory, type Store } from "./types.ts";
+import { normalizeMemory, type CallbackJob, type CallbackStatus, type CallerMemory, type Store } from "./types.ts";
 
 interface FileShape {
   version: 1;
@@ -51,6 +51,11 @@ export class MemoryStore implements Store {
       .sort((a, b) => a.dueAt.localeCompare(b.dueAt))
       .map(clone);
   }
+  async jobsWithStatus(status: CallbackStatus) {
+    return Object.values(this.data.callbacks)
+      .filter((j) => j.status === status)
+      .map(clone);
+  }
   async deleteJobsFor(memoryKey: string) {
     for (const [id, j] of Object.entries(this.data.callbacks)) if (j.memoryKey === memoryKey) delete this.data.callbacks[id];
     await this.persist();
@@ -70,14 +75,44 @@ export class JsonFileStore extends MemoryStore {
     super();
   }
 
+  /**
+   * Opens (or starts) the file. A missing or empty file starts empty. A file
+   * that is not valid JSON is moved aside as `<file>.corrupt-<time>` and the
+   * store starts empty, so one bad write never stops Kobe answering the phone.
+   * Entries that do not look right are skipped; the rest are kept.
+   */
   static async open(file: string): Promise<JsonFileStore> {
     const store = new JsonFileStore(path.resolve(file));
+    let text: string;
     try {
-      const raw = JSON.parse(await readFile(store.file, "utf8")) as Partial<FileShape>;
-      store.data = { version: 1, callers: raw.callers ?? {}, callbacks: raw.callbacks ?? {} };
+      text = await readFile(store.file, "utf8");
     } catch (err) {
-      if ((err as NodeJS.ErrnoException).code !== "ENOENT") throw new Error(`Could not read ${file}: ${(err as Error).message}`);
+      if ((err as NodeJS.ErrnoException).code === "ENOENT") return store;
+      throw new Error(`Could not read ${file}: ${(err as Error).message}`);
     }
+    if (!text.trim()) return store;
+    let raw: unknown;
+    try {
+      raw = JSON.parse(text);
+    } catch (err) {
+      const aside = `${store.file}.corrupt-${new Date().toISOString().replace(/[:.]/g, "-")}`;
+      await rename(store.file, aside).catch(() => undefined);
+      console.error(`[store] ${file} was not valid JSON (${(err as Error).message.slice(0, 80)}); moved it to ${path.basename(aside)} and started empty`);
+      return store;
+    }
+    const shape = (raw && typeof raw === "object" ? raw : {}) as Partial<Record<keyof FileShape, unknown>>;
+    const callers = isRecord(shape.callers) ? shape.callers : {};
+    const callbacks = isRecord(shape.callbacks) ? shape.callbacks : {};
+    let skipped = 0;
+    for (const [k, v] of Object.entries(callers)) {
+      if (isRecord(v) && typeof v.key === "string") store.data.callers[k] = v as unknown as CallerMemory;
+      else skipped++;
+    }
+    for (const [k, v] of Object.entries(callbacks)) {
+      if (isRecord(v) && typeof v.id === "string" && typeof v.memoryKey === "string" && typeof v.dueAt === "string" && typeof v.status === "string") store.data.callbacks[k] = v as unknown as CallbackJob;
+      else skipped++;
+    }
+    if (skipped) console.warn(`[store] skipped ${skipped} damaged entr${skipped === 1 ? "y" : "ies"} in ${file}`);
     return store;
   }
 
@@ -107,3 +142,5 @@ export class JsonFileStore extends MemoryStore {
     await this.chain;
   }
 }
+
+const isRecord = (v: unknown): v is Record<string, unknown> => Boolean(v) && typeof v === "object" && !Array.isArray(v);

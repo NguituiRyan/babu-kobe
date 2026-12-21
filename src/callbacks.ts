@@ -16,6 +16,8 @@ export interface SchedulerDeps {
   clock: () => Date;
   /** How long a page may ring before the callback counts as missed (simulator only). */
   ringTimeoutMs?: number;
+  /** A callback this late (say, the server was down) is dropped as missed instead of ringing out of the blue. */
+  maxLatenessMs?: number;
 }
 
 export class CallbackScheduler {
@@ -25,10 +27,31 @@ export class CallbackScheduler {
 
   constructor(private d: SchedulerDeps) {}
 
+  /** Tidies up after a restart, rings anything due, then checks every `intervalMs`. */
   start(intervalMs = 5000) {
     this.stop();
+    void this.recover()
+      .then(() => this.tick())
+      .catch((err) => console.error("[callbacks] could not recover after restart:", (err as Error).message));
     this.timer = setInterval(() => void this.tick(), intervalMs);
     this.timer.unref?.();
+  }
+
+  /**
+   * After a restart: a callback that was "ringing" lost its ring timer and its
+   * call with the old process, so it is marked missed. Scheduled ones stay and
+   * ring on time (or are dropped by tick() if they are now far too late).
+   */
+  async recover(): Promise<number> {
+    let n = 0;
+    for (const job of await this.d.store.jobsWithStatus("ringing")) {
+      if (this.ringTimers.has(job.id)) continue;
+      await this.setStatus(job, "missed");
+      this.d.bus.emit(job.memoryKey, { type: "ring-stop", jobId: job.id, status: "missed" });
+      n++;
+    }
+    if (n) console.log(`[callbacks] ${n} callback${n === 1 ? "" : "s"} that were ringing at shutdown marked missed`);
+    return n;
   }
 
   stop() {
@@ -83,7 +106,16 @@ export class CallbackScheduler {
     this.ticking = true;
     let placed = 0;
     try {
-      for (const job of await this.d.store.dueJobs(this.d.clock().toISOString())) {
+      const now = this.d.clock();
+      const late = this.d.maxLatenessMs ?? 15 * 60_000;
+      for (const job of await this.d.store.dueJobs(now.toISOString())) {
+        if (now.getTime() - Date.parse(job.dueAt) > late) {
+          // Promised for much earlier (the server was down): don't ring a child out of the blue.
+          await this.setStatus(job, "missed");
+          console.warn(`[callbacks] ${job.id} was due at ${job.dueAt}, too long ago; dropped as missed`);
+          await this.pushMemory(job.memoryKey);
+          continue;
+        }
         await this.ring(job);
         placed++;
       }

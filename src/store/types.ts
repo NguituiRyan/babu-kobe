@@ -78,6 +78,8 @@ export interface Store {
   /** Jobs with status "scheduled" whose dueAt is at or before `nowIso`. */
   dueJobs(nowIso: string): Promise<CallbackJob[]>;
   jobsFor(memoryKey: string): Promise<CallbackJob[]>;
+  /** Every job in one status (the scheduler uses this to tidy up after a restart). */
+  jobsWithStatus(status: CallbackStatus): Promise<CallbackJob[]>;
   deleteJobsFor(memoryKey: string): Promise<void>;
   countScheduled(): Promise<number>;
 

@@ -67,6 +67,9 @@ const ALTERNATIVES = new Set(["or", "au", "ama", "either"]);
 
 export type Verdict = "correct" | "wrong" | "hedged";
 
+// "smoke from the fire", "kiota cha ndege": two answers joined like this are one guess, not a list.
+const LINKS = new Set(["from", "of", "in", "on", "with", "by", "made", "under", "inside", "ya", "wa", "la", "cha", "za", "kwa", "kutoka", "ndani"]);
+
 /**
  * Judges a guess in code. One plain answer wins. A guess that lists several
  * candidates ("egg shadow road drum..."), offers alternatives ("egg or stone")
@@ -78,9 +81,10 @@ export function judgeGuess(r: Riddle, utterance: string): Verdict {
   const said = words(stripVocative(utterance)).join(" ").replace(/\b(isnt it|isn t it|is it not)\b/g, "is it").split(" ").filter(Boolean);
   if (!said.length) return "wrong";
   const at = answerAt(r, said);
-  // How many different riddles from the bank does this utterance answer?
-  const candidates = RIDDLES.filter((x) => answerAt(x, said) >= 0).length;
-  if (candidates >= 2) return "hedged";
+  // Which riddles in the bank does this utterance answer, and where?
+  const hits = RIDDLES.map((x) => answerAt(x, said)).filter((i) => i >= 0).sort((a, b) => a - b);
+  if (hits.length >= 3) return "hedged";
+  if (hits.length === 2 && !said.slice(hits[0]! + 1, hits[1]!).some((w) => LINKS.has(w))) return "hedged";
   if (at < 0) return "wrong";
   if (said.some((w) => ALTERNATIVES.has(w))) return "hedged";
   // A negator anywhere before the answer (or "not" right after it: "egg, not").

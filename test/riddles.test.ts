@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { RIDDLES, checkAnswer, cleanTown, pickRiddle, riddle, townToGive } from "../src/game/riddles.ts";
+import { RIDDLES, checkAnswer, cleanTown, judgeGuess, pickRiddle, riddle, townToGive } from "../src/game/riddles.ts";
 
 describe("riddle bank", () => {
   it("has unique ids, answers, hints and reveals in both languages", () => {
@@ -47,6 +47,27 @@ describe("checkAnswer", () => {
   it("tolerates small speech-to-text slips on longer words", () => {
     assert.ok(checkAnswer(riddle("pineapple"), "a pinapple"));
   });
+  it("cannot be gamed by listing many answers, hedging, or ruling things out", () => {
+    assert.equal(judgeGuess(riddle("wind"), "egg shadow road drum umbrella comb wind"), "hedged");
+    assert.equal(judgeGuess(riddle("egg"), "egg or a stone"), "hedged");
+    assert.equal(judgeGuess(riddle("egg"), "yai au jiwe"), "hedged");
+    assert.equal(judgeGuess(riddle("egg"), "an egg and a shadow"), "hedged");
+    assert.equal(judgeGuess(riddle("rain"), "it's definitely not the rain"), "hedged");
+    assert.equal(judgeGuess(riddle("fire"), "anything except fire"), "hedged");
+    assert.equal(judgeGuess(riddle("rain"), "si mvua"), "hedged");
+    assert.equal(judgeGuess(riddle("rain"), "sio mvua"), "hedged");
+    assert.equal(checkAnswer(riddle("rain"), "it's definitely not the rain"), false);
+  });
+  it("still accepts a plain guess phrased as a question, or two answers joined into one thing", () => {
+    assert.equal(judgeGuess(riddle("egg"), "isn't it an egg?"), "correct");
+    assert.equal(judgeGuess(riddle("smoke"), "smoke from the fire"), "correct");
+    assert.equal(judgeGuess(riddle("rain"), "is it the rain?"), "correct");
+    assert.equal(judgeGuess(riddle("rain"), "a stone"), "wrong");
+  });
+  it("only claims tradition where it is sure: at most nine traditional riddles, the rest marked new", () => {
+    const traditional = RIDDLES.filter((r) => r.traditional).map((r) => r.id);
+    assert.deepEqual(traditional, ["egg", "pineapple", "shadow", "road", "drum", "umbrella", "comb", "eyes"]);
+  });
 });
 
 describe("towns (nakupa mji)", () => {
@@ -56,6 +77,14 @@ describe("towns (nakupa mji)", () => {
     assert.equal(cleanTown("okay, the town of nakuru"), "Nakuru");
     assert.equal(cleanTown("Kisumo"), "Kisumu");
     assert.equal(cleanTown("Springfield"), "Springfield");
+  });
+  it("never keeps a school, an estate, a street or a hospital as a town", () => {
+    assert.equal(cleanTown("Hillcrest School"), null);
+    assert.equal(cleanTown("Nakupa mji wa Kilimani Estate"), null);
+    assert.equal(cleanTown("Ngong Road"), null);
+    assert.equal(cleanTown("Kenyatta Hospital"), null);
+    assert.equal(cleanTown("shule ya Mwangaza"), null);
+    assert.equal(cleanTown("house 24"), null);
   });
   it("refuses non-towns and unkind words", () => {
     assert.equal(cleanTown("no"), null);

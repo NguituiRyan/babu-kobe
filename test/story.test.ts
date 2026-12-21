@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { CHAPTERS, applyChoice, markTold, matchChoice, renderChapter, restartStory, storyFinished } from "../src/game/story.ts";
+import { CHAPTERS, applyChoice, chapterSpeech, markTold, matchChoice, renderChapter, restartStory, storyFinished } from "../src/game/story.ts";
 import type { StoryProgress } from "../src/store/types.ts";
 
 const fresh = (): StoryProgress => ({ told: 0, choices: {}, finishedTimes: 0 });
@@ -67,5 +67,27 @@ describe("matchChoice", () => {
   });
   it("returns null when unclear", () => {
     assert.equal(matchChoice(ch, "hmm I am not sure"), null);
+  });
+  it("a choice that rules an option out is unclear, not the option it names", () => {
+    assert.equal(matchChoice(ch, "not the dark one"), null);
+    assert.equal(matchChoice(ch, "anything except the forest"), null);
+    assert.equal(matchChoice(ch, "si msitu"), null);
+    assert.equal(matchChoice(ch, "I don't want the river"), null);
+  });
+});
+
+describe("chapter length", () => {
+  it("every chapter, on every path, is about ninety spoken words or fewer in both languages", () => {
+    const paths = ["forest", "riverbed"].flatMap((path) =>
+      ["find", "trail"].flatMap((fisi) => ["ndovu", "dig"].flatMap((stone) => ["help", "now"].map((pimbi) => ({ path, fisi, stone, pimbi })))),
+    );
+    for (let i = 0; i < CHAPTERS.length; i++) {
+      for (const choices of paths) {
+        for (const lang of ["en", "sw"] as const) {
+          const n = chapterSpeech(renderChapter(i, choices, "Amani", lang), lang).split(/\s+/).length;
+          assert.ok(n <= 105, `chapter ${i + 1} (${lang}) is ${n} words`);
+        }
+      }
+    }
   });
 });
