@@ -112,9 +112,9 @@ Before the repo goes public:
 
 ```bash
 git log --format='%an <%ae> | %cn <%ce>' | sort -u        # only NguituiRyan <159756169+NguituiRyan@users.noreply.github.com>
-git log -p --all | grep -nE 'sk-[a]nt|AC[0-9a-f]{32}|SK[0-9a-f]{32}|AP[0-9a-f]{32}' | head    # nothing ([a] keeps the key prefix itself out of this file)
-git log -p --all | grep -niE '@gmail|@yahoo|@outlook' | head                  # nothing
-git log -p --all | grep -nE '\+2547[0-9]{8}' | head        # no real Kenyan mobile numbers (test numbers are +2547000000xx)
+git log -p --all | grep -nE 'sk-[a]nt|AC[0-9a-f]{32}|SK[0-9a-f]{32}|AP[0-9a-f]{32}' | head    # only the all-zero test SID in test/twilio.test.ts
+git log -p --all | grep -niE '[@](gmail|yahoo|outlook)' | head                # only an earlier wording of this audit line in GO-LIVE.md
+git log -p --all | grep -oE '\+2547[0-9]{8}' | sort -u     # only +2547000000xx test numbers and the +254712345678 format example
 git ls-files | grep -E '(^|/)\.env($|\.)' | grep -v example  # nothing
 git ls-files deploy data | head                              # nothing
 ```
