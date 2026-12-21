@@ -27,6 +27,7 @@ const R = {
   bye: /\b(bye|goodbye|good bye|good night|goodnight|kwaheri|lala salama|usiku mwema|i have to go|i must go|nimeenda|tutaonana|see you|hang up|stop the call)\b/,
   toSw: /\b(kiswahili|swahili)\b/,
   toEn: /\b(english|kiingereza)\b/,
+  noCallback: /\b(don t call me|do not call me|dont call me|cancel (the |my )?call ?back|no call ?back|usinipigie)\b/,
   callback: /\b(call me back|call me again|call me later|call me tomorrow|call me in|ring me|nipigie|unipigie|call back)\b/,
   riddle: /\b(riddle|riddles|kitendawili|vitendawili|puzzle|another one)\b/,
   story: /\b(story|stories|hadithi|tale|paukwa|next chapter|sura)\b/,
@@ -122,6 +123,12 @@ export class OfflineBrain {
       return "Sawa, English it is! Shall we have a riddle, or a story?";
     }
 
+    if (has(R.noCallback, n)) {
+      const r = await run("cancel_callback", {});
+      return r.data.cancelled
+        ? t("Sawa, I have untied the knot. I will not call. You can always call me instead.", "Sawa, nimefungua fundo. Sitakupigia. Unaweza kunipigia wewe wakati wowote.")
+        : t("There was no call promised, mjukuu wangu. A riddle, or a story?", "Hakuna simu niliyoahidi, mjukuu wangu. Kitendawili au hadithi?");
+    }
     if (has(R.callback, n)) {
       const when = parseCallbackRequest(n);
       const promise = s.memory.story.told > 0 ? "tell you the next part of our story" : "give you a new riddle";

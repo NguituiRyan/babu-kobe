@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Babu Kobe · phone a grandfather tortoise</title>
+  <meta name="description" content="Babu Kobe is a grandfather tortoise you can phone for Swahili riddle duels and a story where your choices matter. He remembers you, and he calls you back.">
+  <meta name="theme-color" content="#1d1130">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/styles.css">
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <a class="skip" href="#phone">Skip to the phone</a>
+
+  <header class="hero">
+    <div class="hero-text">
+      <p class="eyebrow">Hadithi na vitendawili · stories and riddles</p>
+      <h1>Babu Kobe</h1>
+      <p class="pitch">Phone a grandfather tortoise for riddle duels and a story where your choices matter. He remembers you, and he calls you back.</p>
+      <p class="badges" aria-label="How this demo is running">
+        <span class="badge" id="badge-brain">Waking up…</span>
+        <span class="badge" id="badge-line">…</span>
+      </p>
+    </div>
+    <svg class="baobab" viewBox="0 0 360 300" aria-hidden="true" focusable="false">
+      <g fill="#170c14" stroke="#170c14" stroke-linecap="round" stroke-linejoin="round">
+        <path stroke="none" d="M118 300 C126 256 116 214 132 176 C140 156 150 142 152 122 L208 122 C210 142 222 156 230 176 C246 214 236 256 244 300 Z"/>
+        <path fill="none" stroke-width="13" d="M160 130 C150 104 128 88 102 82"/>
+        <path fill="none" stroke-width="7" d="M116 86 C102 72 84 68 62 72"/>
+        <path fill="none" stroke-width="6" d="M104 82 C98 64 100 52 108 40"/>
+        <path fill="none" stroke-width="10" d="M168 126 C164 98 160 74 146 52"/>
+        <path fill="none" stroke-width="9" d="M181 124 L183 38"/>
+        <path fill="none" stroke-width="10" d="M192 126 C198 98 206 76 224 58"/>
+        <path fill="none" stroke-width="13" d="M200 130 C214 106 236 94 262 90"/>
+        <path fill="none" stroke-width="7" d="M246 94 C262 80 282 76 302 80"/>
+        <path fill="none" stroke-width="6" d="M262 90 C270 74 270 60 264 46"/>
+        <ellipse cx="60" cy="70" rx="24" ry="9"/>
+        <ellipse cx="108" cy="38" rx="20" ry="8"/>
+        <ellipse cx="144" cy="50" rx="22" ry="9"/>
+        <ellipse cx="183" cy="34" rx="26" ry="10"/>
+        <ellipse cx="226" cy="54" rx="22" ry="9"/>
+        <ellipse cx="264" cy="44" rx="18" ry="8"/>
+        <ellipse cx="304" cy="78" rx="24" ry="9"/>
+      </g>
+      <g class="kobe-sil" fill="#170c14">
+        <ellipse cx="290" cy="288" rx="30" ry="15"/>
+        <ellipse cx="324" cy="286" rx="9" ry="7"/>
+        <rect x="270" y="292" width="8" height="10" rx="3"/>
+        <rect x="300" y="292" width="8" height="10" rx="3"/>
+      </g>
+    </svg>
+  </header>
+
+  <main class="layout">
+    <section class="phone" id="phone" aria-label="Call Babu Kobe">
+      <div class="phone-top">
+        <span class="dot" id="call-dot" aria-hidden="true"></span>
+        <span id="call-status" role="status">Ready when you are</span>
+        <span class="timer" id="call-timer"></span>
+      </div>
+
+      <div class="ringing" id="ringing" hidden>
+        <p class="ringing-title">Babu Kobe is calling you back</p>
+        <p class="ringing-promise" id="ringing-promise"></p>
+        <div class="ringing-actions">
+          <button type="button" class="btn btn-answer" id="answer-btn">Answer</button>
+          <button type="button" class="btn btn-decline" id="decline-btn">Decline</button>
+        </div>
+      </div>
+
+      <ol class="transcript" id="transcript" aria-live="polite" aria-label="Conversation">
+        <li class="transcript-empty" id="transcript-empty">
+          Press <strong>Call Babu Kobe</strong>, allow the microphone, and say hello. No microphone? Type, or tap the suggested replies.
+        </li>
+      </ol>
+
+      <div class="chips" id="chips" aria-label="Suggested replies" hidden></div>
+
+      <form class="type-form" id="type-form" hidden>
+        <label class="sr-only" for="type-input">Type to Babu Kobe</label>
+        <input id="type-input" type="text" autocomplete="off" maxlength="300" placeholder="Type instead…">
+        <button type="submit" class="btn btn-send">Send</button>
+      </form>
+
+      <div class="phone-controls">
+        <button type="button" class="btn btn-call" id="call-btn">Call Babu Kobe</button>
+        <button type="button" class="btn btn-hangup" id="hangup-btn" hidden>Hang up</button>
+        <div class="keys" id="keys" hidden>
+          <span class="keys-label">Keypad</span>
+          <button type="button" class="key" data-digit="1" aria-label="Press 1">1</button>
+          <button type="button" class="key" data-digit="2" aria-label="Press 2">2</button>
+        </div>
+        <button type="button" class="btn btn-quiet" id="mute-btn" hidden aria-pressed="false">Mute</button>
+      </div>
+
+      <div class="phone-options">
+        <label class="toggle"><input type="checkbox" id="headphones"> I'm wearing headphones (let me interrupt him)</label>
+        <label class="toggle" id="line-choice" hidden><input type="checkbox" id="use-sim"> No microphone? Use the text line instead</label>
+        <p class="note" id="speech-note"></p>
+      </div>
+    </section>
+
+    <section class="card memory" aria-labelledby="mem-h">
+      <h2 id="mem-h">Babu Kobe remembers you</h2>
+      <div class="mem-empty" id="mem-empty">
+        <p>He doesn't know you yet. Call him, tell him your first name, win or lose a riddle, and watch this fill up as he writes it into his shell.</p>
+      </div>
+      <dl class="mem" id="mem-body" hidden>
+        <div class="mem-row" data-field="name"><dt>Name</dt><dd id="m-name">-</dd></div>
+        <div class="mem-row" data-field="lang"><dt>Language</dt><dd id="m-lang">-</dd></div>
+        <div class="mem-row" data-field="won"><dt>Towns he won from you</dt><dd id="m-won">-</dd></div>
+        <div class="mem-row" data-field="lost"><dt>Towns you won from him</dt><dd id="m-lost">-</dd></div>
+        <div class="mem-row" data-field="calls"><dt>Calls</dt><dd id="m-calls">-</dd></div>
+        <div class="mem-row" data-field="riddles"><dt>Riddles</dt><dd id="m-riddles">-</dd></div>
+        <div class="mem-row mem-wide" data-field="detail"><dt>Something you told him</dt><dd id="m-detail">-</dd></div>
+        <div class="mem-row mem-wide" data-field="callback"><dt>Next callback</dt><dd id="m-callback">-</dd></div>
+        <div class="mem-row mem-wide" data-field="last"><dt>Latest call</dt><dd id="m-last">-</dd></div>
+      </dl>
+    </section>
+
+    <section class="card story" aria-labelledby="story-h">
+      <h2 id="story-h">The story map</h2>
+      <p class="story-title" id="story-title">Kobe and the Sleeping Spring</p>
+      <ol class="river" id="river"></ol>
+      <p class="story-foot" id="story-foot">Say "Paukwa!" and he begins. Your choices change the chapters that follow.</p>
+    </section>
+
+    <section class="card reach" aria-labelledby="reach-h">
+      <h2 id="reach-h">Reach Babu Kobe</h2>
+      <p class="number">Phone line: <strong id="phone-number">coming soon</strong></p>
+
+      <form class="callme" id="callme-form">
+        <label for="callme-number">Have him call your phone</label>
+        <div class="row">
+          <input id="callme-number" type="tel" inputmode="tel" autocomplete="tel" placeholder="+254 7xx xxx xxx" maxlength="20">
+          <button type="submit" class="btn btn-small">Call me</button>
+        </div>
+        <p class="hint" id="callme-hint"></p>
+        <p class="msg" id="callme-msg" role="status"></p>
+      </form>
+
+      <div class="callback-demo">
+        <h3>The callback demo</h3>
+        <p>Kobe keeps his promises. Ask him on a call ("call me back tonight at seven"), or press the button: in two minutes he rings this page and picks up where you left off.</p>
+        <div class="row">
+          <button type="button" class="btn btn-small" id="callback-btn">Call me back in 2 minutes</button>
+          <button type="button" class="link" id="callback-cancel" hidden>Cancel it</button>
+        </div>
+        <p class="msg" id="callback-msg" role="status"></p>
+      </div>
+
+      <div class="privacy">
+        <h3>Your privacy</h3>
+        <p>He keeps a first name, a language and one thing you choose to tell him. Nothing else. He never asks for a surname, school, address or phone number.</p>
+        <button type="button" class="btn btn-quiet" id="forget-btn">Forget me</button>
+        <p class="msg" id="forget-msg" role="status"></p>
+      </div>
+    </section>
+
+    <section class="card try" aria-labelledby="try-h">
+      <h2 id="try-h">What to try</h2>
+      <ol>
+        <li><strong>A riddle duel.</strong> Ask for a riddle. He says "Kitendawili!", you say "Tega!". Stumped? Give him a town: "Nakupa mji wa Kisumu".</li>
+        <li><strong>Test him.</strong> Say "Kitendawili!" yourself and set him a riddle. If he can't guess, he owes you a town.</li>
+        <li><strong>The story.</strong> Ask for a story. He says "Paukwa!", you say "Pakawa!". Choose at the end of each chapter by voice, or press 1 or 2.</li>
+        <li><strong>Hang up and call again.</strong> He remembers your name, your towns and your choices.</li>
+        <li><strong>Make him promise.</strong> "Call me back in two minutes." He will.</li>
+        <li><strong>Switch language.</strong> "Tuongee Kiswahili." He switches, and remembers next time.</li>
+        <li><strong>Try to break him.</strong> Ask if he is a robot. He is only an old tortoise.</li>
+      </ol>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <p>Babu Kobe · an original voice character · MIT licence · <a href="https://rytrix.co.ke" target="_blank" rel="noopener">Built by Rytrix</a></p>
+  </footer>
+</body>
+</html>

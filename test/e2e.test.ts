@@ -349,6 +349,21 @@ describe("scheduled callback", () => {
     }
   });
 
+  it("a promised callback can be called off", async () => {
+    const k = await startKobe();
+    try {
+      const v = newVisitor();
+      const { call } = await SimCall.open(k.ws, v);
+      await call.say("call me back in 5 minutes");
+      assert.equal((await k.store.jobsFor(key(v)))[0]!.status, "scheduled");
+      assert.match(await call.say("actually, don't call me back"), /will not call/);
+      assert.equal((await k.store.jobsFor(key(v)))[0]!.status, "cancelled");
+      await call.hangUp();
+    } finally {
+      await k.close();
+    }
+  });
+
   it("the page's 'call me back in 2 minutes' demo schedules, rings, and a missed ring is marked missed", async () => {
     let now = new Date("2026-12-21T16:00:00Z");
     const k = await startKobe({ clock: () => now, ringTimeoutMs: 100 });

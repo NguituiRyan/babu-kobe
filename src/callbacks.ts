@@ -65,11 +65,16 @@ export class CallbackScheduler {
     return job;
   }
 
-  async cancelFor(memoryKey: string, push = true) {
+  async cancelFor(memoryKey: string, push = true): Promise<number> {
+    let n = 0;
     for (const j of await this.d.store.jobsFor(memoryKey)) {
-      if (j.status === "scheduled" || j.status === "ringing") await this.setStatus(j, "cancelled");
+      if (j.status === "scheduled") {
+        await this.setStatus(j, "cancelled");
+        n++;
+      }
     }
     if (push) await this.pushMemory(memoryKey);
+    return n;
   }
 
   /** Rings every callback that is due. Returns how many were placed. */

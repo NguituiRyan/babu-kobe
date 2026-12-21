@@ -60,6 +60,7 @@ const S = {
       promise: z.string().min(3).max(140).describe("What you will do on the callback, e.g. 'tell you what Fisi did next'."),
     })
     .strict(),
+  cancel_callback: z.object({}).strict(),
   switch_language: z.object({ lang: z.enum(["en", "sw"]).describe("en for English, sw for Kiswahili.") }).strict(),
   forget_caller: z.object({ confirmed: z.literal(true).describe("Only after the caller clearly asked you to forget them.") }).strict(),
   end_call: z.object({ reason: z.string().max(80).describe("A few words, e.g. 'caller said goodbye'.") }).strict(),
@@ -75,6 +76,7 @@ const DESCRIPTIONS: Record<ToolName, string> = {
   continue_story: "Get the next chapter of the serial story, with the caller's name woven in and the choice at its end. Also tells you if a choice is still pending.",
   record_story_choice: "Record the caller's choice (1 or 2) at the end of the chapter just told. It changes later chapters.",
   schedule_callback: "Promise to phone the caller back later. Give minutes_from_now, or day plus local_time. Returns the time in words to confirm.",
+  cancel_callback: "Cancel the callback you promised, when the caller no longer wants it or you are already doing what you promised.",
   switch_language: "Switch the call's voice and listening language, and remember the caller's preference.",
   forget_caller: "Delete everything you remember about this caller, when they clearly ask you to forget them.",
   end_call: "Hang up after you have said goodbye.",
@@ -136,6 +138,10 @@ export async function runTool(name: string, rawInput: unknown, host: CallHost): 
       return recordChoice(host, input);
     case "schedule_callback":
       return scheduleCallback(host, input);
+    case "cancel_callback": {
+      const n = await host.cancelCallback();
+      return n ? ok("cancelled the callback", { cancelled: true }) : ok("no callback to cancel", { cancelled: false, note: "No callback was waiting." });
+    }
     case "switch_language":
       return switchLanguage(host, input);
     case "forget_caller":

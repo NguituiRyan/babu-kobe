@@ -135,7 +135,7 @@ export class KobeSession implements CallHost {
       lastTool: null,
       startedAt: Date.now(),
     };
-    if (setup.answeringCallback) addNote(memory, `you called them back as promised, to ${setup.answeringCallback.promise.replace(/^to\s+/i, "")}`);
+    if (setup.answeringCallback) addNote(memory, `you called them back as promised: "${setup.answeringCallback.promise.replace(/^to\s+/i, "")}"`);
     await this.saveMemory();
     this.emit({ type: "call", callId: setup.callId, state: "started", channel: setup.channel, direction: setup.direction, callback: Boolean(setup.answeringCallback) });
     if (setup.sendGreeting) this.deps.transport.send({ type: "text", token: this.greeting, last: true });
@@ -249,9 +249,19 @@ export class KobeSession implements CallHost {
       lang: this.state.lang,
       source: "kobe",
     });
-    addNote(this.state.memory, `you promised to call them back to ${input.promise.replace(/^to\s+/i, "")}`);
+    addNote(this.state.memory, `you promised to call them back: "${input.promise.replace(/^to\s+/i, "")}"`);
     await this.saveMemory();
     return job;
+  }
+
+  async cancelCallback() {
+    const n = await this.deps.scheduler.cancelFor(this.state.memory.key);
+    if (n) {
+      addNote(this.state.memory, "you cancelled the callback you had promised");
+      await this.saveMemory();
+    }
+    this.pendingJob = null;
+    return n;
   }
 
   async forgetCaller() {

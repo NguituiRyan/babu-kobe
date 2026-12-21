@@ -44,6 +44,23 @@ function chaptersView(m: CallerMemory | null): ChapterView[] {
   });
 }
 
+/** Notes are written for Kobe ("you" = Kobe); the page speaks to the caller. */
+export function noteForPage(n: string): string {
+  // Quoted parts are Kobe's own words to the caller; leave them as they are.
+  return n
+    .split(/("[^"]*")/)
+    .map((part) =>
+      part.startsWith('"')
+        ? part
+        : part
+            .replace(/\byour\b/g, "Kobe's")
+            .replace(/\byou\b/g, "Kobe")
+            .replace(/\btheir\b/g, "your")
+            .replace(/\b(they|them)\b/g, "you"),
+    )
+    .join("");
+}
+
 export function memoryView(m: CallerMemory | null, jobs: CallbackJob[]): MemoryView {
   return {
     known: Boolean(m && m.calls > 0),
@@ -64,7 +81,7 @@ export function memoryView(m: CallerMemory | null, jobs: CallbackJob[]): MemoryV
       chapters: chaptersView(m),
     },
     callback: callbackView(pendingCallback(jobs)),
-    lastCall: m ? (m.calls > 0 ? m.notes.filter((n) => n.call === m.calls).map((n) => n.text) : []) : [],
+    lastCall: m ? (m.calls > 0 ? m.notes.filter((n) => n.call === m.calls).map((n) => noteForPage(n.text)) : []) : [],
   };
 }
 

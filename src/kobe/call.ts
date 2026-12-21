@@ -34,6 +34,8 @@ export interface CallHost {
   saveMemory(): Promise<void>;
   setLanguage(lang: Lang): void;
   scheduleCallback(input: { dueAt: Date; promise: string }): Promise<CallbackJob>;
+  /** Cancels any waiting callback for this caller. Returns how many were cancelled. */
+  cancelCallback(): Promise<number>;
   forgetCaller(): Promise<void>;
   requestEnd(reason: string): void;
 }
