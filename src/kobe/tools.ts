@@ -235,9 +235,21 @@ async function checkRiddle(host: CallHost, input: z.infer<typeof S.check_riddle_
   if (!s.activeRiddle) return fail("no riddle open", "No riddle is waiting for an answer. Offer a new one with Kitendawili!");
   const r = riddle(s.activeRiddle.id);
   const verdict = judgeGuess(r, input.answer);
+  const sw = s.lang === "sw";
+  const name = s.forgotten ? undefined : s.memory.name;
+  // The verdict is decided by code and read out at once in Kobe's voice, so the
+  // caller never waits for a second model round to hear "right" or "wrong".
+  const said = (speak: string, summary: string, data: Record<string, unknown>): ToolResult => ({
+    ...ok(summary, { ...data, read_aloud: speak, say: "Your verdict was just read aloud in your voice. Say nothing more now; wait for the caller." }),
+    speak,
+  });
   if (verdict === "hedged") {
     // Listing many answers, "this or that", or "not the rain": no try is used up.
-    return ok(`"${input.answer}" is not one clear guess`, { correct: false, one_guess_please: true, tries_left: Math.max(0, MAX_TRIES - s.activeRiddle.tries), say: "Laugh kindly and ask for just one answer: one guess at a time." });
+    return said(sw ? "Hehehe! Jibu moja tu kwa wakati mmoja, mwerevu. Unachagua lipi?" : "Hehehe! One guess at a time, clever one. Which one do you choose?", `"${input.answer}" is not one clear guess`, {
+      correct: false,
+      one_guess_please: true,
+      tries_left: Math.max(0, MAX_TRIES - s.activeRiddle.tries),
+    });
   }
   s.activeRiddle.tries += 1;
   if (verdict === "correct") {
@@ -246,16 +258,21 @@ async function checkRiddle(host: CallHost, input: z.infer<typeof S.check_riddle_
     s.activeRiddle = null;
     s.lastRiddle = { id: r.id, outcome: "solved" };
     await host.saveMemory();
-    return ok(`"${input.answer}" is correct`, { correct: true, answer: r.reveal[s.lang], riddles_solved: s.memory.riddles.solved.length });
+    const speak = sw
+      ? `Eeeh! ${r.reveal.sw} Umepata, ${name ?? "mjukuu wangu"}! Akili yako ni kali kama mwiba. Kingine? Kitendawili!`
+      : `Eeeh! ${r.reveal.en} You are right, ${name ?? "mjukuu wangu"}! Your head is sharp like a thorn. Another one? Kitendawili!`;
+    return said(speak, `"${input.answer}" is correct`, { correct: true, answer: r.reveal[s.lang], riddles_solved: s.memory.riddles.solved.length });
   }
   const left = Math.max(0, MAX_TRIES - s.activeRiddle.tries);
   if (left === 0) {
     s.lastRiddle = { id: r.id, outcome: "pending-town" };
-    return ok(`"${input.answer}" is wrong; no tries left`, { correct: false, tries_left: 0, next: "No tries left. Ask them to give you a town (Nipe mji!), then call record_town." });
+    const speak = sw ? "Eh-eh, si hicho pia. Hehehe! Nipe mji! Unanipa mji gani?" : "Eh-eh, not that one either. Hehehe! Nipe mji! Which town do you give me?";
+    return said(speak, `"${input.answer}" is wrong; no tries left`, { correct: false, tries_left: 0, next: "When they name a town, call record_town." });
   }
   const hint = !s.activeRiddle.hintGiven ? r.hint[s.lang] : undefined;
   if (hint) s.activeRiddle.hintGiven = true;
-  return ok(`"${input.answer}" is wrong; ${left} ${left === 1 ? "try" : "tries"} left`, { correct: false, tries_left: left, ...(hint ? { hint } : {}) });
+  const speak = sw ? `Eh-eh, si hicho.${hint ? ` Dokezo: ${hint}` : ""} Jaribu tena!` : `Eh-eh, that is not it.${hint ? ` Here is a hint: ${hint}` : ""} Try again!`;
+  return said(speak, `"${input.answer}" is wrong; ${left} ${left === 1 ? "try" : "tries"} left`, { correct: false, tries_left: left, ...(hint ? { hint } : {}) });
 }
 
 async function recordTown(host: CallHost, input: z.infer<typeof S.record_town>): Promise<ToolResult> {
@@ -280,13 +297,22 @@ async function recordTown(host: CallHost, input: z.infer<typeof S.record_town>):
   s.activeRiddle = null;
   s.lastRiddle = { id: r.id, outcome: "forfeited" };
   await host.saveMemory();
-  return ok(`caller gave Kobe ${town}`, {
-    town,
-    already_yours: already,
-    answer: r.reveal[s.lang],
-    towns_you_have_won_from_them: m.townsWon,
-    say: "Thank them for the town, reveal the answer, and boast warmly about your towns.",
-  });
+  const sw = s.lang === "sw";
+  const towns = m.townsWon;
+  const speak = sw
+    ? `Asante! ${town} sasa ni wangu. Hehehe! Jibu lilikuwa: ${r.reveal.sw} Sasa nina miji ${towns.length} kutoka kwako: ${towns.join(", ")}. Kitendawili kingine? Kitendawili!`
+    : `Asante! ${town} is mine now. Hehehe! The answer was: ${r.reveal.en} Now I have ${towns.length === 1 ? "one town" : `${towns.length} towns`} from you: ${towns.join(", ")}. Another riddle? Kitendawili!`;
+  return {
+    ...ok(`caller gave Kobe ${town}`, {
+      town,
+      already_yours: already,
+      answer: r.reveal[s.lang],
+      towns_you_have_won_from_them: towns,
+      read_aloud: speak,
+      say: "Your thanks, the answer and your boast were just read aloud in your voice. Say nothing more now.",
+    }),
+    speak,
+  };
 }
 
 async function continueStory(host: CallHost, input: z.infer<typeof S.continue_story>): Promise<ToolResult> {

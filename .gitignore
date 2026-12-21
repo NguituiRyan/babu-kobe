@@ -13,3 +13,4 @@ data/*.json
 *.mp4
 data/*.tmp
 coverage/
+deploy/

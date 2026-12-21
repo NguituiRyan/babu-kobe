@@ -500,6 +500,50 @@ describe("model failures", () => {
   });
 });
 
+describe("the caller stumps Kobe", () => {
+  it("pays a town and never asks for the answer they already gave", async () => {
+    const k = await startKobe();
+    try {
+      const { call } = await SimCall.open(k.ws, newVisitor());
+      assert.match(await call.say("Kitendawili!"), /Tega! Set me your riddle/);
+      assert.match(await call.say("My house has no door. What is it?"), /My guess: is it .*\?$/);
+      const paid = await call.say("No, it's a pineapple!");
+      assert.match(paid, /^Aiee, a pineapple! .* nakupa mji wa \w+/);
+      assert.doesNotMatch(paid, /What was the answer/);
+      await call.hangUp();
+      const second = await SimCall.open(k.ws, newVisitor());
+      assert.match(await second.call.say("Kitendawili!"), /Tega!/);
+      assert.match(await second.call.say("Who is tall but has no legs?"), /My guess/);
+      assert.match(await second.call.say("no"), /What was the answer, clever one\?$/);
+      assert.match(await second.call.say("a tree"), /^Ahh, a tree!/);
+      await second.call.hangUp();
+    } finally {
+      await k.close();
+    }
+  });
+});
+
+describe("no second wait after bookkeeping", () => {
+  it("a full reply followed by remember_caller ends the turn; a tool problem still gets a second round", async () => {
+    const llm = new FakeLlm((n) => {
+      if (n === 0) return { text: ["Amani! What a lovely name. A riddle, or a story?"], tool: { name: "remember_caller", input: { first_name: "Amani" } } };
+      if (n === 1) return { text: ["Hehehe, and you are? "], tool: { name: "remember_caller", input: { first_name: "Zawadi Akinyi" } } };
+      return { text: ["Just Zawadi is enough for me."] };
+    });
+    const k = await startKobe({ llm });
+    try {
+      const { call } = await SimCall.open(k.ws, newVisitor());
+      assert.equal((await call.sayAll("My name is Amani", 150)).reply, "Amani! What a lovely name. A riddle, or a story?");
+      assert.equal(llm.requests.length, 1, "no second model round");
+      await call.sayAll("my friend Zawadi Akinyi is here", 150);
+      assert.equal(llm.requests.length, 3, "the surname note sends Claude back for a word");
+      await call.hangUp();
+    } finally {
+      await k.close();
+    }
+  });
+});
+
 describe("abuse limits on the open simulator", () => {
   it("past the daily Claude budget, calls keep working on the offline brain", async () => {
     const llm = new FakeLlm(() => ({ text: ["Claude here."] }));

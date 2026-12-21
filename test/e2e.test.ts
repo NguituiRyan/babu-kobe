@@ -204,10 +204,10 @@ describe("Claude loop (scripted)", () => {
     const llm = new FakeLlm((n) => {
       // start_riddle's words are read out by the line itself, so that turn needs no second round.
       if (n === 0) return { text: ["Haya, sikiliza... "], tool: { name: "start_riddle", input: {} } };
+      // The verdict and the town are read out from the tools as well.
       if (n === 1) return { text: ["Hmm... "], tool: { name: "check_riddle_answer", input: { answer: "the wrong thing" } } };
-      if (n === 2) return { text: ["No, not that. Try again!"] };
-      if (n === 3) return { tool: { name: "record_town", input: { direction: "caller_gives_kobe", town: "Lamu" } }, text: ["Hehehe! "] };
-      return { text: ["Asante for Lamu!"] };
+      if (n === 2) return { tool: { name: "record_town", input: { direction: "caller_gives_kobe", town: "Lamu" } }, text: ["Hehehe! "] };
+      return { text: ["Another one? Kitendawili!"] };
     });
     const k = await startKobe({ llm });
     try {
@@ -217,8 +217,9 @@ describe("Claude loop (scripted)", () => {
       assert.match(a.reply, /sikiliza/);
       const asked = (await k.store.getMemory(key(v)))!.riddles.asked[0]!;
       assert.ok(a.reply.includes(riddle(asked).sw), "the riddle itself is read out in the same turn");
-      await call.sayAll("is it a banana", 200);
-      await call.sayAll("I give you Lamu", 200);
+      assert.match((await call.sayAll("is it a banana", 200)).reply, /^Hmm\.\.\. Eh-eh, that is not it\. Here is a hint: .* Try again!$/);
+      assert.match((await call.sayAll("I give you Lamu", 200)).reply, /^Hehehe! Asante! Lamu is mine now\./);
+      await call.sayAll("ok", 200);
       const m = await k.store.getMemory(key(v));
       assert.deepEqual(m!.townsWon, ["Lamu"]);
       assert.equal(m!.riddles.asked.length, 1);
@@ -233,7 +234,7 @@ describe("Claude loop (scripted)", () => {
       // Thinking blocks come back exactly as they were returned.
       const lastReq = llm.requests.at(-1)!;
       const thinking = lastReq.filter((m) => m.role === "assistant").flatMap((m) => (Array.isArray(m.content) ? m.content : [])).filter((b) => b.type === "thinking");
-      assert.ok(thinking.length >= 4);
+      assert.equal(thinking.length, 3);
       assert.deepEqual(thinking[0], { type: "thinking", thinking: "", signature: "sig-0" });
       // Every tool_use is answered by a tool_result.
       const uses = lastReq.flatMap((m) => (m.role === "assistant" && Array.isArray(m.content) ? m.content : [])).filter((b) => b.type === "tool_use");

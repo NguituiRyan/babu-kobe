@@ -52,7 +52,11 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 const VISITOR = /^[A-Za-z0-9]{16,64}$/;
 const IDENTITY_PREFIX = "kobe_";
 
-const clientIp = (req: IncomingMessage) => String(req.headers["x-forwarded-for"] ?? "").split(",")[0]?.trim() || req.socket.remoteAddress || "?";
+/** The caller's IP. Azure App Service forwards it as "203.0.113.5:54321", so a port on an IPv4 address is dropped. */
+export const clientIp = (req: IncomingMessage) => {
+  const forwarded = String(req.headers["x-forwarded-for"] ?? "").split(",")[0]?.trim();
+  return (forwarded && forwarded.replace(/^(\d{1,3}(?:\.\d{1,3}){3}):\d+$/, "$1")) || req.socket.remoteAddress || "?";
+};
 const visitorKey = (id: string) => `visitor:${id}`;
 
 function validTwilioSignature(signature: string | undefined, urls: string[], params: Record<string, string>) {

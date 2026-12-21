@@ -79,6 +79,13 @@ export interface CallSetup {
 }
 
 const MAX_ROUNDS = 5;
+/**
+ * Tools that only write something down. When Claude has already said its
+ * whole reply before calling one (and it went through cleanly), the turn is
+ * done: no second model round, so no second wait on the line.
+ */
+const BOOKKEEPING = new Set(["remember_caller", "record_story_choice", "cancel_callback"]);
+const wordsIn = (t: string) => t.trim().split(/\s+/).filter(Boolean).length;
 const MAX_CLAUDE_TURNS = 80;
 const WRAP_UP_AFTER_MS = 9 * 60_000;
 
@@ -673,6 +680,9 @@ export class KobeSession implements CallHost {
       // Goodbye said and end_call made, or the tool's words were already read out: the turn is complete.
       if (this.state.endRequested) break;
       if (speech.length && ran.every((x) => x.r.ok)) break;
+      // A whole reply (it asks the caller something, or it is long) followed by bookkeeping: done.
+      const wholeReply = /\?["']?\s*$/.test(segment.trim()) || wordsIn(segment) >= 10;
+      if (wholeReply && ran.every((x) => x.r.ok && BOOKKEEPING.has(x.tu.name) && !x.r.data.note)) break;
     }
 
     if (this.aborted || this.ended) return finish({ status: "aborted" });

@@ -236,7 +236,9 @@ export class OfflineBrain {
       }
     }
     // Where they live, their school, their surname: kindly not needed, and never kept.
-    if (has(R.private, n) && !s.activeRiddle && !s.memory.story.awaitingChoice) {
+    // A riddle the caller is setting ("my house has no door") is not a private detail.
+    const settingRiddle = /\btega\W*$|set me your riddle|nitegee/i.test(last);
+    if (has(R.private, n) && !s.activeRiddle && !s.memory.story.awaitingChoice && !settingRiddle) {
       return t(
         "Ahh, keep that one for your family, mjukuu wangu. An old tortoise only needs your first name. Now, a riddle, or a story?",
         "Ahh, hilo libaki kwa familia yako, mjukuu wangu. Kobe mzee anahitaji jina lako la kwanza tu. Haya, kitendawili au hadithi?",
@@ -250,12 +252,8 @@ export class OfflineBrain {
     const askedTown = /nipe mji|give me a town|which town/.test(lastN);
     if (askedTown && (s.activeRiddle || s.lastRiddle?.outcome === "pending-town")) {
       const r = await run("record_town", { direction: "caller_gives_kobe", town: speech });
-      if (!r.ok) return t("Which town do you give me? Say a town, like Kisumu or Mombasa. Nipe mji!", "Unanipa mji gani? Sema mji, kama Kisumu au Mombasa. Nipe mji!");
-      const towns = r.data.towns_you_have_won_from_them as string[];
-      return t(
-        `Asante! ${r.data.town} is mine now. Hehehe! The answer was: ${r.data.answer} Now I have ${towns.length === 1 ? "one town" : `${towns.length} towns`} from you: ${towns.join(", ")}. Another riddle? Kitendawili!`,
-        `Asante! ${r.data.town} sasa ni wangu. Hehehe! Jibu lilikuwa: ${r.data.answer} Sasa nina miji ${towns.length} kutoka kwako: ${towns.join(", ")}. Kitendawili kingine? Kitendawili!`,
-      );
+      if (!r.ok || !r.speak) return t("Which town do you give me? Say a town, like Kisumu or Mombasa. Nipe mji!", "Unanipa mji gani? Sema mji, kama Kisumu au Mombasa. Nipe mji!");
+      return r.speak;
     }
     if (s.activeRiddle) {
       // "Tell me a story instead": the riddle waits for another day.
@@ -344,22 +342,11 @@ export class OfflineBrain {
     return `Haya, sikiliza. ${r.speak}`;
   }
 
-  /** Kobe's reply to a judged guess. */
+  /** Kobe's reply to a judged guess: the words the tool decided. */
   private verdict(host: CallHost, r: ToolResult): string {
-    const s = host.state;
-    const t = (en: string, sw: string) => (s.lang === "sw" ? sw : en);
-    const name = s.forgotten ? undefined : s.memory.name;
-    if (!r.ok) return t("Eh, there is no riddle waiting. Shall I give you one? Kitendawili!", "Eh, hakuna kitendawili kinachosubiri. Nikupe kimoja? Kitendawili!");
-    if (r.data.one_guess_please) return t("Hehehe! One guess at a time, clever one. Which one do you choose?", "Hehehe! Jibu moja tu kwa wakati mmoja, mwerevu. Unachagua lipi?");
-    if (r.data.correct) {
-      return t(
-        `Eeeh! ${r.data.answer} You are right, ${name ?? "mjukuu wangu"}! Your head is sharp like a thorn. Another one? Kitendawili!`,
-        `Eeeh! ${r.data.answer} Umepata, ${name ?? "mjukuu wangu"}! Akili yako ni kali kama mwiba. Kingine? Kitendawili!`,
-      );
-    }
-    if (r.data.tries_left === 0) return t("Hmm, no, not that one either. Hehehe! Nipe mji! Which town do you give me?", "Hmm, hapana, si hicho pia. Hehehe! Nipe mji! Unanipa mji gani?");
-    const hint = r.data.hint ? ` ${t("Here is a hint:", "Dokezo:")} ${String(r.data.hint)}` : "";
-    return t(`Hmm, no, that is not it.${hint} Try again!`, `Hmm, hapana, si hicho.${hint} Jaribu tena!`);
+    const t = (en: string, sw: string) => (host.state.lang === "sw" ? sw : en);
+    if (!r.ok || !r.speak) return t("Eh, there is no riddle waiting. Shall I give you one? Kitendawili!", "Eh, hakuna kitendawili kinachosubiri. Nikupe kimoja? Kitendawili!");
+    return r.speak;
   }
 
   private async openStory(host: CallHost, run: RunTool): Promise<string> {
@@ -397,11 +384,9 @@ export class OfflineBrain {
       return t(`${r.sw} That means: ${r.en} What is it?`, `${r.sw} Ni nini?`);
     }
     if (last?.name === "continue_story" && last.speak) return last.speak;
-    if (last?.name === "check_riddle_answer") return this.verdict(host, { ok: true, summary: "", content: "", data: last.data });
+    if ((last?.name === "check_riddle_answer" || last?.name === "record_town") && last.speak) return last.speak;
     if (last?.name === "record_town" && last.data.town) {
-      return last.data.towns_you_have_won_from_them
-        ? t(`Asante! ${last.data.town} is mine now. Hehehe! The answer was: ${last.data.answer} Another riddle? Kitendawili!`, `Asante! ${last.data.town} sasa ni wangu. Hehehe! Jibu lilikuwa: ${last.data.answer} Kitendawili kingine? Kitendawili!`)
-        : t(`Then I must pay: nakupa mji wa ${last.data.town}. Now my turn. Kitendawili!`, `Basi nalipa: nakupa mji wa ${last.data.town}. Sasa zamu yangu. Kitendawili!`);
+      return t(`Then I must pay: nakupa mji wa ${last.data.town}. Now my turn. Kitendawili!`, `Basi nalipa: nakupa mji wa ${last.data.town}. Sasa zamu yangu. Kitendawili!`);
     }
     if (last?.name === "remember_caller" && s.memory.name && !s.forgotten) {
       return t(`${s.memory.name}, I will keep your name safe in my shell. Now, shall we have a riddle, or a story?`, `${s.memory.name}, nitalitunza jina lako ndani ya gamba langu. Haya, kitendawili au hadithi?`);

@@ -1,0 +1,23 @@
+# Keeps a sleeping host (Render free) awake so scheduled callbacks can ring.
+# Off by default: it does nothing until the repository variable KEEPALIVE_URL
+# is set (Settings > Secrets and variables > Actions > Variables), e.g.
+# https://babukobe.onrender.com. Not needed on Azure with Always On.
+name: keep-alive
+
+on:
+  schedule:
+    - cron: "*/10 * * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  ping:
+    if: ${{ vars.KEEPALIVE_URL != '' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Ping /healthz
+        env:
+          URL: ${{ vars.KEEPALIVE_URL }}
+        run: curl --fail --silent --show-error --max-time 60 --retry 2 "${URL%/}/healthz"

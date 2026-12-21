@@ -153,19 +153,29 @@ function kobeDone(interrupted = false) {
 
 // ---------------------------------------------------------------- suggested replies
 
-const DEFAULT_CHIPS = ["Tell me a riddle", "Tell me a story", "Kitendawili!", "My name is Amani", "Call me back in 2 minutes", "Tuongee Kiswahili", "Are you a robot?", "Goodbye"];
+type Chip = { label: string; digit?: string };
 
-function suggestionsFor(text: string): { label: string; digit?: string }[] {
+/** Suggested replies, in the language of the call; the name chip goes once Kobe knows the name. */
+function suggestionsFor(text: string): Chip[] {
   const t = text.toLowerCase();
-  if (/paukwa/.test(t)) return [{ label: "Pakawa!" }];
-  if (/kitendawili!?\s*$/.test(t.trim())) return [{ label: "Tega!" }];
-  if (/nipe mji|give me a town|which town/.test(t)) return [{ label: "Nakupa mji wa Kisumu" }, { label: "I give you Mombasa" }];
-  if (/(one|moja)\s*[:,]/.test(t) && /(two|mbili)\s*[:,]/.test(t)) return [{ label: "1", digit: "1" }, { label: "2", digit: "2" }, { label: "The first one" }, { label: "The second one" }];
-  if (/next chapter|sura inayofuata/.test(t)) return [{ label: "Yes, the next chapter!" }, { label: "A riddle instead" }];
-  if (/what is it\?|ni nini\?|who is he|ni nani/.test(t)) return [{ label: "I give up" }, { label: "Give me a hint" }];
-  if (/tega!/.test(t)) return [{ label: "My father built a house with no door. What is it? An egg!" }];
-  if (/your name|jina lako/.test(t)) return [{ label: "My name is Amani" }, { label: "Naitwa Wanjiru" }];
-  return DEFAULT_CHIPS.map((label) => ({ label }));
+  const sw = lang === "sw";
+  const named = Boolean(memory?.name);
+  const c = (...labels: string[]): Chip[] => labels.map((label) => ({ label }));
+  if (/paukwa/.test(t)) return c("Pakawa!");
+  if (/kitendawili!?\s*$/.test(t.trim())) return c("Tega!");
+  if (/nipe mji|give me a town|which town|mji gani/.test(t)) return sw ? c("Nakupa mji wa Kisumu", "Nakupa mji wa Lamu") : c("Nakupa mji wa Kisumu", "I give you Mombasa");
+  if (/(one|moja)\s*[:,]/.test(t) && /(two|mbili)\s*[:,]/.test(t)) {
+    return [{ label: "1", digit: "1" }, { label: "2", digit: "2" }, ...(sw ? c("Ya kwanza", "Ya pili") : c("The first one", "The second one"))];
+  }
+  if (/next chapter|sura inayofuata|sura ya pili|sura nyingine/.test(t)) return sw ? c("Ndiyo, sura inayofuata!", "Kitendawili badala yake") : c("Yes, the next chapter!", "A riddle instead");
+  if (/what is it\?|ni nini\?|who is he|ni nani/.test(t)) return sw ? c("Nimeshindwa", "Nipe dokezo") : c("I give up", "Give me a hint");
+  if (/tega!/.test(t)) return sw ? c("Nyumba yangu haina mlango. Ni nini? Yai!") : c("My father built a house with no door. What is it? An egg!");
+  if (/your (first )?name|jina lako/.test(t) && !named) return c("My name is Amani", "Naitwa Wanjiru");
+  const base = sw
+    ? ["Nipe kitendawili", "Nisimulie hadithi", "Kitendawili!", "Nipigie baada ya dakika 2", "Let's speak English", "Wewe ni roboti?", "Kwaheri"]
+    : ["Tell me a riddle", "Tell me a story", "Kitendawili!", "Call me back in 2 minutes", "Tuongee Kiswahili", "Are you a robot?", "Goodbye"];
+  if (!named) base.splice(3, 0, sw ? "Naitwa Amani" : "My name is Amani");
+  return c(...base);
 }
 
 function setChips(lastKobe: string) {
@@ -779,7 +789,10 @@ function renderMemory(m: MemoryView) {
   setField("lost", towns(m.townsLost, "lost", "None yet"), m.townsLost.join(","));
   setField(
     "riddles",
-    (dd) => dd.append(`${m.riddlesSolved} of ${m.riddlesAsked} solved`, el("span", "muted", ` · ${m.riddlesTotal} in his bag`)),
+    (dd) =>
+      m.riddlesAsked
+        ? dd.append(`${m.riddlesSolved} of ${m.riddlesAsked} solved`, el("span", "muted", ` · ${m.riddlesTotal} in his bag`))
+        : dd.append(el("span", "muted", `None asked yet · ${m.riddlesTotal} in his bag`)),
     `${m.riddlesSolved}/${m.riddlesAsked}`,
   );
   setField("detail", text(m.detail ?? "Nothing yet", m.detail ? undefined : "muted"), m.detail ?? "");
