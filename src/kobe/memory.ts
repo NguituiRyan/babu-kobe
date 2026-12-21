@@ -1,0 +1,151 @@
+// Reading and summarising a caller's memory: the page's "Babu Kobe remembers
+// you" panel, and the per-call context line Kobe reads before he speaks.
+
+import { RIDDLES } from "../game/riddles.ts";
+import { CHAPTERS, STORY, choiceLabel, storyFinished } from "../game/story.ts";
+import { describeWhen } from "../game/when.ts";
+import type { CallbackJob, CallerMemory, Lang } from "../store/types.ts";
+import type { CallbackView, ChapterView, MemoryView } from "../view.ts";
+
+export const MAX_NOTES = 16;
+
+export function addNote(m: CallerMemory, text: string) {
+  m.notes.push({ call: m.calls, text });
+  if (m.notes.length > MAX_NOTES) m.notes.splice(0, m.notes.length - MAX_NOTES);
+}
+
+export const lastCallNotes = (m: CallerMemory, beforeCall = m.calls) => {
+  const prev = Math.max(...m.notes.filter((n) => n.call < beforeCall).map((n) => n.call), -1);
+  return prev < 0 ? [] : m.notes.filter((n) => n.call === prev).map((n) => n.text);
+};
+
+export const pendingCallback = (jobs: CallbackJob[]) => jobs.filter((j) => j.status === "scheduled" || j.status === "ringing").at(-1) ?? null;
+
+function callbackView(j: CallbackJob | null): CallbackView | null {
+  if (!j) return null;
+  return { id: j.id, dueAt: j.dueAt, promise: j.promise, status: j.status, target: j.route.startsWith("phone:") ? "phone" : "browser" };
+}
+
+function chaptersView(m: CallerMemory | null): ChapterView[] {
+  const p = m?.story ?? { told: 0, choices: {}, finishedTimes: 0 };
+  return CHAPTERS.map((ch, i) => {
+    const picked = ch.choice && p.choices[ch.choice.key] !== undefined && (i < p.told || p.awaitingChoice !== ch.id) ? p.choices[ch.choice.key]! : null;
+    const opt = picked ? ch.choice?.options.find((o) => o.value === picked) : undefined;
+    const state: ChapterView["state"] =
+      p.awaitingChoice === ch.id ? "awaiting" : i < p.told ? "told" : i === p.told ? "next" : "locked";
+    return {
+      id: ch.id,
+      n: i + 1,
+      title: ch.title,
+      state,
+      picked: opt ? { value: opt.value, label: opt.label } : null,
+      options: (ch.choice?.options ?? []).map((o) => ({ value: o.value, label: o.label })),
+    };
+  });
+}
+
+export function memoryView(m: CallerMemory | null, jobs: CallbackJob[]): MemoryView {
+  return {
+    known: Boolean(m && m.calls > 0),
+    name: m?.name ?? null,
+    lang: m?.lang ?? "en",
+    detail: m?.detail ?? null,
+    calls: m?.calls ?? 0,
+    townsWon: m?.townsWon ?? [],
+    townsLost: m?.townsLost ?? [],
+    riddlesSolved: m?.riddles.solved.length ?? 0,
+    riddlesAsked: m?.riddles.asked.length ?? 0,
+    riddlesTotal: RIDDLES.length,
+    story: {
+      title: STORY.title,
+      told: m?.story.told ?? 0,
+      total: CHAPTERS.length,
+      finishedTimes: m?.story.finishedTimes ?? 0,
+      chapters: chaptersView(m),
+    },
+    callback: callbackView(pendingCallback(jobs)),
+    lastCall: m ? (m.calls > 0 ? m.notes.filter((n) => n.call === m.calls).map((n) => n.text) : []) : [],
+  };
+}
+
+const list = (xs: string[]) => (xs.length <= 1 ? xs.join("") : `${xs.slice(0, -1).join(", ")} and ${xs.at(-1)}`);
+
+/** Plain-English summary of what Kobe remembers, for the first user turn of a call. */
+export function memoryBrief(m: CallerMemory, opts: { now: Date; tz: string; callback?: CallbackJob | null; pending?: CallbackJob | null }): string[] {
+  const lines: string[] = [];
+  const first = m.calls <= 1;
+  lines.push(first ? "This is the first time this caller has phoned you. You do not know them yet." : `This caller has phoned you ${m.calls - 1} time${m.calls === 2 ? "" : "s"} before.`);
+  lines.push(m.name ? `Their first name: ${m.name}.` : "You do not know their name yet; ask for their first name early, warmly.");
+  lines.push(`Preferred language: ${m.lang === "sw" ? "Kiswahili" : "English (with a little Kiswahili)"}.`);
+  if (m.detail) lines.push(`The one personal thing they shared: ${m.detail}. Ask about it kindly.`);
+  if (m.townsWon.length) lines.push(`Towns they have given you when stumped (your winnings): ${list(m.townsWon)}.`);
+  if (m.townsLost.length) lines.push(`Towns you had to give them when they stumped you: ${list(m.townsLost)}.`);
+  if (m.riddles.asked.length) lines.push(`Riddles: you have asked them ${m.riddles.asked.length}; they solved ${m.riddles.solved.length}. The riddle tools never repeat one.`);
+  const s = m.story;
+  if (storyFinished(s) && s.told > 0) {
+    lines.push(`Story: they have heard all of "${STORY.title.en}" (${s.finishedTimes} time${s.finishedTimes === 1 ? "" : "s"}). You can offer to tell it again with different choices.`);
+  } else if (s.told > 0) {
+    const picks = Object.entries(s.choices)
+      .map(([k, v]) => choiceLabel(k, v, "en"))
+      .filter(Boolean);
+    lines.push(
+      `Story "${STORY.title.en}": they have heard ${s.told} of ${CHAPTERS.length} chapters.` +
+        (picks.length ? ` Their choices so far: ${list(picks as string[])}.` : "") +
+        (s.awaitingChoice ? " They had not yet made the choice at the end of the last chapter." : ""),
+    );
+  }
+  const last = lastCallNotes(m);
+  if (last.length) lines.push(`Last call: ${last.join("; ")}.`);
+  if (opts.callback) {
+    lines.push(`IMPORTANT: this is the callback you promised. You are phoning them, as you said you would, ${opts.callback.promise ? `to ${opts.callback.promise.replace(/^to\s+/i, "")}` : "to continue"}. Your greeting already said you are calling back.`);
+  } else if (opts.pending) {
+    lines.push(`You have promised to call them back ${describeWhen(new Date(opts.pending.dueAt), opts.now, opts.tz, "en")} ${opts.pending.promise ? `to ${opts.pending.promise.replace(/^to\s+/i, "")}` : ""}.`);
+  }
+  return lines;
+}
+
+/** One remembered thing for the greeting: "Last time you gave me Kisumu..." */
+export function recallLine(m: CallerMemory, lang: Lang): string {
+  const sw = lang === "sw";
+  // Greetings are built from memory as it was before this call started.
+  const last = lastCallNotes(m, m.calls + 1);
+  const town = last.map((n) => /gave you the town of ([^,]+?) for/.exec(n)?.[1]).find(Boolean);
+  if (town) return sw ? `Mara ya mwisho ulinipa mji wa ${town}. Hehehe, bado ni wangu!` : `Last time you gave me ${town}. Hehehe, it is still mine!`;
+  const p = m.story;
+  if (p.told > 0 && !storyFinished(p)) {
+    if (p.awaitingChoice) return sw ? "Hadithi yetu ilisimama njiani, ukisubiri kuchagua." : "Our story stopped at a turning point, waiting for your choice.";
+    const lastKey = CHAPTERS.slice(0, p.told).map((c) => c.choice?.key).filter((k): k is string => Boolean(k && p.choices[k])).at(-1);
+    const label = lastKey ? choiceLabel(lastKey, p.choices[lastKey]!, lang) : null;
+    if (label) return sw ? `Kwenye hadithi yetu, ulichagua: ${label}. Sijasahau!` : `In our story, you chose to ${label}. I have not forgotten!`;
+  }
+  const lost = last.map((n) => /you gave them ([^,.]+)$/.exec(n)?.[1]).find(Boolean);
+  if (lost) return sw ? `Bado una mji wangu wa ${lost}, mwerevu wewe!` : `You still have my town of ${lost}, you clever one!`;
+  if (m.detail) return sw ? `Sijasahau ulichoniambia: ${m.detail}.` : `I have not forgotten what you told me: ${m.detail}.`;
+  if (m.townsWon.length) return sw ? `Bado nina mji wa ${m.townsWon.at(-1)} uliyonipa!` : `I still keep the town of ${m.townsWon.at(-1)} that you gave me!`;
+  return "";
+}
+
+/** Kobe's first words on a call. `returning` = this caller has phoned before. */
+export function greetingFor(m: CallerMemory | null, opts: { returning: boolean; callback?: CallbackJob | null; lang?: Lang }): string {
+  const lang = opts.lang ?? m?.lang ?? "en";
+  const name = m?.name;
+  if (opts.callback) {
+    return lang === "sw"
+      ? `Hodi hodi${name ? `, ${name}` : ""}! Ni mimi, Babu Kobe, nakupigia kama nilivyoahidi. Uko tayari?`
+      : `Hodi hodi${name ? `, ${name}` : ""}! It is Babu Kobe, calling you back, just as I promised. Are you ready, my grandchild?`;
+  }
+  if (opts.returning && name && m) {
+    const recall = recallLine(m, lang);
+    return lang === "sw"
+      ? `Aah, ${name}! Karibu tena chini ya mbuyu wangu. ${recall ? `${recall} ` : ""}Leo tufanye nini: kitendawili au hadithi?`
+      : `Aah, ${name}, my grandchild! Welcome back under my baobab. ${recall ? `${recall} ` : ""}What shall it be today: a riddle, or our story?`;
+  }
+  if (opts.returning) {
+    return lang === "sw"
+      ? "Karibu tena chini ya mbuyu wangu! Ni mimi, Babu Kobe. Jina lako nani, mjukuu wangu?"
+      : "Welcome back under my baobab! It is Babu Kobe. Tell me your name again, my grandchild?";
+  }
+  return lang === "sw"
+    ? "Hodi hodi! Karibu chini ya mbuyu wangu. Mimi ni Babu Kobe, kobe mzee sana. Jina lako nani, mjukuu wangu?"
+    : "Hodi hodi! Welcome under my baobab. I am Babu Kobe, a very old tortoise. And what is your name, my grandchild?";
+}

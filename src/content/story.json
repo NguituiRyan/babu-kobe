@@ -1,0 +1,104 @@
+{
+  "note": "An original serial story written for Babu Kobe. {name} is replaced by the caller's first name. A beat with an \"if\" is told only when an earlier choice matches.",
+  "title": { "en": "Kobe and the Sleeping Spring", "sw": "Kobe na Chemchemi Iliyolala" },
+  "chapters": [
+    {
+      "id": "quiet-river",
+      "title": { "en": "The River Goes Quiet", "sw": "Mto Unanyamaza" },
+      "beats": [
+        { "en": "Long ago, in a year of very little rain, the river beside my baobab grew so thin that it stopped singing. It only whispered.", "sw": "Zamani za kale, mwaka ambao mvua ilikuwa haba sana, mto ulio kando ya mbuyu wangu ulipungua hadi ukaacha kuimba. Ulinong'ona tu." },
+        { "en": "Kanga the guinea fowl came running, all her spots shaking. 'The wind told me,' she said, 'the river is born from a spring on the Mountain of Mist, and the spring has fallen asleep!'", "sw": "Kanga alikuja mbio, madoa yake yote yakitetemeka. 'Upepo umeniambia,' akasema, 'mto huzaliwa kwenye chemchemi juu ya Mlima wa Ukungu, na chemchemi hiyo imelala!'" },
+        { "en": "So I, Kobe, said: then someone must go and wake it. Sungura the hare laughed. 'You? You will arrive next year!' But he packed his bag to come too, because he loves an adventure.", "sw": "Basi mimi, Kobe, nikasema: lazima mtu aende akaiamshe. Sungura akacheka. 'Wewe? Utafika mwaka ujao!' Lakini naye akafunga mkoba wake aje, kwa sababu anapenda safari." },
+        { "en": "Fisi the hyena came too. He said it was to help. I think he had heard there might be honey on the mountain.", "sw": "Fisi naye akaja. Alisema anakuja kusaidia. Mimi nadhani alisikia kwamba huenda kuna asali mlimani." },
+        { "en": "And then a clever child called {name} came down to the river with an empty calabash. I said, 'Come, {name}, walk with us. A journey is shorter with a friend.'", "sw": "Kisha mtoto mwerevu aitwaye {name} akashuka mtoni na kibuyu kitupu. Nikasema, 'Njoo, {name}, tembea nasi. Safari ni fupi ukiwa na rafiki.'" },
+        { "en": "At the edge of the village the road split in two. To the left, the Whispering Forest: dark, but quick. To the right, the old dry riverbed: bright and safe, but very long.", "sw": "Mwisho wa kijiji njia iligawanyika mara mbili. Kushoto, Msitu wa Minong'ono: giza, lakini njia fupi. Kulia, mkondo wa mto uliokauka: mwangavu na salama, lakini mrefu sana." }
+      ],
+      "choice": {
+        "key": "path",
+        "question": { "en": "Which way shall we go, {name}? One: through the Whispering Forest. Two: along the dry riverbed.", "sw": "Tupite njia ipi, {name}? Moja: kupitia Msitu wa Minong'ono. Mbili: kufuata mkondo wa mto uliokauka." },
+        "options": [
+          { "value": "forest", "label": { "en": "go through the Whispering Forest", "sw": "kupitia Msitu wa Minong'ono" }, "keywords": ["forest", "woods", "msitu", "left", "kushoto", "dark", "giza", "quick", "short", "fupi", "whisper", "whispering", "minong'ono"] },
+          { "value": "riverbed", "label": { "en": "go along the dry riverbed", "sw": "kufuata mkondo wa mto uliokauka" }, "keywords": ["river", "riverbed", "mto", "mkondo", "right", "kulia", "long", "safe", "salama", "dry", "bright"] }
+        ]
+      }
+    },
+    {
+      "id": "the-way",
+      "title": { "en": "The Way to the Mountain", "sw": "Njia ya Kwenda Mlimani" },
+      "beats": [
+        { "if": { "path": "forest" }, "en": "We stepped into the Whispering Forest. The trees bent down and whispered riddles to each other, and it was so dark I could not see my own feet.", "sw": "Tuliingia katika Msitu wa Minong'ono. Miti iliinama na kunong'onezana vitendawili, na giza lilikuwa nene hata sikuona miguu yangu." },
+        { "if": { "path": "forest" }, "en": "Then tiny lights came: the fireflies. 'We will light your way,' they sang, 'if your friend {name} laughs for us.' And {name} laughed so well that the whole forest glowed.", "sw": "Kisha vimulimuli vidogo vikaja. 'Tutawaangazia njia,' viliimba, 'kama rafiki yenu {name} atatucheka.' Na {name} alicheka vizuri hivi kwamba msitu mzima ukang'aa." },
+        { "if": { "path": "riverbed" }, "en": "We walked along the dry riverbed. The sand was hot, and Sungura hopped from shadow to shadow, complaining all the way.", "sw": "Tulitembea kufuata mkondo wa mto uliokauka. Mchanga ulikuwa wa moto, na Sungura akarukaruka kutoka kivuli hadi kivuli, akilalamika njia nzima." },
+        { "if": { "path": "riverbed" }, "en": "In the very last little pool we found Samaki, a small silver fish, gasping. {name} filled the calabash with the pool's last water, and Samaki rode with us, saying thank you in bubbles.", "sw": "Katika kidimbwi cha mwisho kabisa tulimkuta Samaki, kisamaki kidogo cha fedha, akitweta. {name} alijaza kibuyu kwa maji ya mwisho ya kidimbwi, na Samaki akasafiri nasi, akisema asante kwa mapovu." },
+        { "en": "Then Fisi lifted his nose. 'Honey!' he cried, and off he ran, crashing into the bushes. We called and called, but Fisi did not come back.", "sw": "Kisha Fisi akainua pua yake. 'Asali!' akapiga kelele, akakimbia, akijigonga vichakani. Tuliita na kuita, lakini Fisi hakurudi." }
+      ],
+      "choice": {
+        "key": "fisi",
+        "question": { "en": "What shall we do, {name}? One: go back together and find Fisi. Two: leave a trail of maize grains so he can follow us, and keep walking.", "sw": "Tufanye nini, {name}? Moja: turudi pamoja tumtafute Fisi. Mbili: tuache njia ya punje za mahindi ili atufuate, na tuendelee." },
+        "options": [
+          { "value": "find", "label": { "en": "go back together and find Fisi", "sw": "kurudi pamoja kumtafuta Fisi" }, "keywords": ["find", "back", "search", "look", "together", "rescue", "tafuta", "tumtafute", "turudi", "rudi", "pamoja"] },
+          { "value": "trail", "label": { "en": "leave a trail of maize and keep walking", "sw": "kuacha punje za mahindi na kuendelea" }, "keywords": ["trail", "maize", "corn", "grains", "keep", "walking", "continue", "mahindi", "punje", "endelea", "tuendelee"] }
+        ]
+      }
+    },
+    {
+      "id": "mountain-of-mist",
+      "title": { "en": "The Mountain of Mist", "sw": "Mlima wa Ukungu" },
+      "beats": [
+        { "if": { "fisi": "find" }, "en": "We went back and found Fisi with his head stuck in a hollow log. No honey at all, only angry bees! We pulled him out together, and Fisi was so ashamed and so grateful that he said, 'From now on, my nose works for all of us.'", "sw": "Tulirudi tukamkuta Fisi kichwa chake kimekwama ndani ya gogo tupu. Hakuna asali, ila nyuki wenye hasira! Tulimvuta nje pamoja, na Fisi aliona haya na shukrani kiasi kwamba akasema, 'Kuanzia leo, pua yangu inafanya kazi kwa ajili yetu sote.'" },
+        { "if": { "fisi": "trail" }, "en": "We left a trail of maize grains and walked on. Fisi did follow the trail, but he ate every grain as he came, so the trail behind him vanished. He arrived at dusk, full, sticky with honey, and very pleased with himself.", "sw": "Tuliacha njia ya punje za mahindi tukaendelea. Fisi aliifuata kweli, lakini alikula kila punje alipokuja, hivyo njia nyuma yake ikatoweka. Alifika jioni, ameshiba, amejaa asali, na akijiona mjanja sana." },
+        { "en": "The Mountain of Mist was so cloudy that we could not see the path at all.", "sw": "Mlima wa Ukungu ulikuwa na mawingu mengi hata hatukuona njia kabisa." },
+        { "if": { "fisi": "find" }, "en": "But Fisi put his good nose to the ground and sniffed out the way, step by step, all the way to the top.", "sw": "Lakini Fisi aliweka pua yake nzuri chini akanusa njia, hatua kwa hatua, mpaka kileleni." },
+        { "if": { "fisi": "trail" }, "en": "We wandered in circles until Kanga flew up above the mist and called down, 'Left! Now right! Now straight on!' and we climbed to the top by her voice.", "sw": "Tulizunguka-zunguka mpaka Kanga akaruka juu ya ukungu akatuita, 'Kushoto! Sasa kulia! Sasa moja kwa moja!' tukapanda mpaka kileleni kwa sauti yake." },
+        { "if": { "path": "forest" }, "en": "A few fireflies had followed us, and they glowed on the rocks like little lamps.", "sw": "Vimulimuli wachache walikuwa wametufuata, wakang'aa juu ya mawe kama taa ndogo." },
+        { "if": { "path": "riverbed" }, "en": "In the calabash, Samaki splashed with joy, because he could smell the spring.", "sw": "Ndani ya kibuyu, Samaki alirukaruka kwa furaha, kwa sababu aliweza kunusa chemchemi." },
+        { "en": "At the very top we found the spring. It was not asleep at all. A great round stone had rolled onto it in a storm, and the water was pushing and pushing underneath.", "sw": "Juu kabisa tuliikuta chemchemi. Haikuwa imelala hata kidogo. Jiwe kubwa la mviringo lilikuwa limeiangukia wakati wa dhoruba, na maji yalikuwa yakisukuma na kusukuma chini yake." }
+      ],
+      "choice": {
+        "key": "stone",
+        "question": { "en": "How shall we move the stone, {name}? One: send Kanga flying home to fetch Ndovu the elephant. Two: dig around it slowly ourselves, the tortoise way.", "sw": "Tulisogeze jiwe vipi, {name}? Moja: tumtume Kanga aruke nyumbani amlete Ndovu tembo. Mbili: tuchimbe kulizunguka polepole sisi wenyewe, kwa mtindo wa kobe." },
+        "options": [
+          { "value": "ndovu", "label": { "en": "fetch Ndovu the elephant", "sw": "kumleta Ndovu tembo" }, "keywords": ["elephant", "ndovu", "tembo", "fetch", "kanga", "fly", "send"] },
+          { "value": "dig", "label": { "en": "dig around it slowly, the tortoise way", "sw": "kuchimba polepole kwa mtindo wa kobe" }, "keywords": ["dig", "digging", "slow", "slowly", "ourselves", "tortoise", "chimba", "tuchimbe", "polepole", "wenyewe"] }
+        ]
+      }
+    },
+    {
+      "id": "stone-and-spring",
+      "title": { "en": "The Stone and the Spring", "sw": "Jiwe na Chemchemi" },
+      "beats": [
+        { "if": { "stone": "ndovu" }, "en": "Kanga flew all night. In the morning the ground shook, boom, boom, and up came Ndovu the elephant, puffing. The path was narrow, so Sungura showed him the goat track, hopping ahead.", "sw": "Kanga aliruka usiku kucha. Asubuhi ardhi ilitetemeka, bum, bum, na Ndovu tembo akapanda, akihema. Njia ilikuwa nyembamba, kwa hiyo Sungura akamwonyesha njia ya mbuzi, akiruka mbele yake." },
+        { "if": { "stone": "ndovu" }, "en": "Ndovu put his great forehead against the stone and pushed. Slowly, slowly, the stone began to move.", "sw": "Ndovu aliweka paji lake kubwa dhidi ya jiwe akasukuma. Polepole, polepole, jiwe likaanza kusogea." },
+        { "if": { "stone": "dig" }, "en": "So we dug. Sungura dug fast and got tired. Fisi dug, found an old bone and stopped to chew it. I dug slowly, slowly, all day and all night.", "sw": "Basi tukachimba. Sungura alichimba haraka akachoka. Fisi alichimba, akakuta mfupa wa zamani akasimama kuutafuna. Mimi nilichimba polepole, polepole, mchana kutwa na usiku kucha." },
+        { "if": { "stone": "dig" }, "en": "At sunrise {name} shouted, 'Look!' The stone was tilting. As our grandmothers say, haraka haraka haina baraka: hurry, hurry has no blessing.", "sw": "Jua lilipochomoza, {name} akapiga kelele, 'Tazama!' Jiwe lilikuwa likiinama. Kama bibi zetu wasemavyo, haraka haraka haina baraka." },
+        { "en": "But behind the stone lived a family of rock hyraxes, the Pimbi, with five tiny babies asleep in their nest. If the stone rolled away now, the water would flood their home.", "sw": "Lakini nyuma ya jiwe iliishi familia ya pimbi, wakiwa na watoto watano wadogo waliolala kiotani. Jiwe likiondoka sasa, maji yangefurika nyumba yao." },
+        { "en": "And far below, all the animals by my baobab were waiting, thirsty.", "sw": "Na chini kabisa, wanyama wote kando ya mbuyu wangu walikuwa wakisubiri, wana kiu." }
+      ],
+      "choice": {
+        "key": "pimbi",
+        "question": { "en": "What shall we do, {name}? One: help the Pimbi family carry their babies to a new home first, even if it takes until night. Two: let the water go now, so the river reaches the thirsty animals by morning, and trust the Pimbi to climb to safety.", "sw": "Tufanye nini, {name}? Moja: tuisaidie familia ya Pimbi kuwabeba watoto wao hadi nyumba mpya kwanza, hata kama itachukua mpaka usiku. Mbili: tuyaachilie maji sasa, ili mto uwafikie wanyama wenye kiu kufikia asubuhi, na tuwaamini Pimbi watapanda mahali salama." },
+        "options": [
+          { "value": "help", "label": { "en": "help the Pimbi family move first", "sw": "kuisaidia familia ya Pimbi kwanza" }, "keywords": ["help", "pimbi", "hyrax", "hyraxes", "babies", "family", "move", "first", "saidia", "tuisaidie", "watoto", "familia", "kwanza"] },
+          { "value": "now", "label": { "en": "let the water go now", "sw": "kuyaachilia maji sasa" }, "keywords": ["now", "water", "release", "free", "thirsty", "sasa", "maji", "achilia", "tuyaachilie", "kiu"] }
+        ]
+      }
+    },
+    {
+      "id": "river-sings",
+      "title": { "en": "The River Sings Again", "sw": "Mto Unaimba Tena" },
+      "beats": [
+        { "if": { "pimbi": "help" }, "en": "We carried the Pimbi babies one by one to a dry cave higher up. {name} carried the smallest one, who fell fast asleep in {name}'s hands.", "sw": "Tuliwabeba watoto wa Pimbi mmoja mmoja hadi pango kavu juu zaidi. {name} alimbeba mdogo kabisa, aliyelala usingizi mzito mikononi mwa {name}." },
+        { "if": { "pimbi": "help" }, "en": "Only then did we let the stone roll. The water burst out, laughing, and ran down the mountain.", "sw": "Hapo ndipo tulipoliachia jiwe libingirike. Maji yalitoka kwa nguvu, yakicheka, yakateremka mlimani." },
+        { "if": { "pimbi": "now" }, "en": "The stone rolled, and the water burst out with a shout. Mother Pimbi snatched up her babies and climbed, and they were safe, but their old home was gone.", "sw": "Jiwe lilibingirika, na maji yakatoka kwa kelele. Mama Pimbi aliwanyakua watoto wake akapanda, wakawa salama, lakini nyumba yao ya zamani ikapotea." },
+        { "if": { "pimbi": "now" }, "en": "So the next day we all climbed back up and built the Pimbi a new home of smooth stones, better than the old one. A kind deed may come late, but it must come.", "sw": "Kwa hiyo kesho yake sote tulipanda tena tukawajengea Pimbi nyumba mpya ya mawe laini, bora kuliko ile ya zamani. Wema unaweza kuchelewa, lakini lazima ufike." },
+        { "if": { "path": "riverbed" }, "en": "We put Samaki into the new stream, and he swam ahead of us all the way home, flashing silver.", "sw": "Tulimweka Samaki katika mkondo mpya, naye akaogelea mbele yetu njia yote ya kurudi nyumbani, akimeremeta kama fedha." },
+        { "if": { "path": "forest" }, "en": "That night the fireflies flew down along the whole river, so the animals below could see the water coming.", "sw": "Usiku ule vimulimuli waliruka kufuata mto mzima, ili wanyama wa chini waone maji yakija." },
+        { "if": { "fisi": "find" }, "en": "Fisi led us home with his good nose, and he shared the little honey he found with everyone.", "sw": "Fisi alituongoza nyumbani kwa pua yake nzuri, na asali kidogo aliyoipata akaigawa kwa kila mtu." },
+        { "if": { "fisi": "trail" }, "en": "Fisi walked home last, and on the way he planted the maize grains he had not eaten. The next year, a line of maize grew all the way to the mountain.", "sw": "Fisi alirudi nyumbani wa mwisho, na njiani akapanda punje za mahindi ambazo hakuwa amekula. Mwaka uliofuata, mstari wa mahindi ulimea mpaka mlimani." },
+        { "if": { "stone": "ndovu" }, "en": "Ndovu sprayed water over everyone, and even Sungura, who hates getting wet, laughed.", "sw": "Ndovu aliwamwagia wote maji, hata Sungura, anayechukia kulowa, akacheka." },
+        { "en": "When the water reached my baobab, the river began to sing again. And if you listen at night, my grandchild, you can still hear it singing the name of {name}.", "sw": "Maji yalipofika kwenye mbuyu wangu, mto ukaanza kuimba tena. Na ukisikiliza usiku, mjukuu wangu, bado unaweza kuusikia ukiimba jina la {name}." },
+        { "en": "Hadithi yangu imeishia hapo. My story ends there.", "sw": "Hadithi yangu imeishia hapo." }
+      ]
+    }
+  ]
+}

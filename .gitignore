@@ -1,0 +1,15 @@
+.env
+.env.*
+!.env.example
+node_modules/
+dist/
+build/
+.claude/
+public/app.js
+public/app.js.map
+data/*.json
+*.log
+*.wav
+*.mp4
+data/*.tmp
+coverage/
