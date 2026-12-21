@@ -65,7 +65,7 @@ flowchart LR
 - **Silence:** ConversationRelay does not end a quiet call itself, so Kobe runs his own idle timer from the moment he stops speaking (from `speaker-events` when Twilio sends them, otherwise an estimate from the text length). After 20 s he nudges in character, after 25 s more he says goodnight and ends the call. Both are settings.
 - **Barge-in:** an `interrupt` aborts the Claude stream at once. The next user turn carries a note with what the caller actually heard (`utteranceUntilInterrupt`), so the history stays honest and append-only.
 - **DTMF:** pressing 1 or 2 when a story choice is waiting records the choice in code, then Kobe carries on, even if he is mid-sentence.
-- **No dead air:** if Claude has not produced a word within 1.5 s, Kobe says a short in-character filler ("Hmm...", or "Haya, sikiliza..." before a riddle). Riddles, verdicts, towns and story chapters are written by the tools and spoken by the server the moment the tool returns, so the slow "call a tool, then think again" round never reaches the caller.
+- **No dead air:** if Claude has not produced a word within 1.2 s, Kobe says a short in-character filler ("Hmm...", or "Haya, sikiliza..." before a riddle). Riddles, verdicts, towns and story chapters are written by the tools and spoken by the server the moment the tool returns, so the slow "call a tool, then think again" round never reaches the caller.
 - `/sim` speaks the same protocol over a WebSocket, so the demo page, the terminal simulator and the tests work with no Twilio account.
 
 ### Claude and the tools

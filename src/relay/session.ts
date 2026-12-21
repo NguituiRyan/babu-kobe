@@ -124,6 +124,7 @@ export class KobeSession implements CallHost {
   /** Everything Kobe last tried to say, and what the caller missed of it after a barge-in. */
   private lastFull = "";
   private unheard: string | null = null;
+  private thinkingFillers = 0;
   private greeting = "";
   private claudeTurns = 0;
   private wrapUpSent = false;
@@ -554,7 +555,8 @@ export class KobeSession implements CallHost {
       unreported.push(line);
     };
     const fillerMs = this.deps.fillerAfterMs ?? config.llm.fillerAfterMs;
-    const thinking = fillerMs > 0 ? setTimeout(() => filler(thinkingFiller(lang())), fillerMs) : null;
+    // An old man's "Hmm...", varied so it does not sound like a machine waiting.
+    const thinking = fillerMs > 0 ? setTimeout(() => !heardAnything && filler(thinkingFiller(lang(), this.thinkingFillers++)), fillerMs) : null;
     thinking?.unref?.();
 
     const finish = (outcome: ClaudeOutcome): ClaudeOutcome => {
@@ -583,6 +585,21 @@ export class KobeSession implements CallHost {
         stream.abort();
       };
       let watchdog = setTimeout(giveUp, this.deps.firstWordTimeoutMs ?? config.llm.firstWordTimeoutMs);
+      // After a tool, if only fillers have been heard so far and Claude is slow again, one more "Ahh...".
+      let roundFiller =
+        round > 0 && fillerMs > 0 && !substantive
+          ? setTimeout(() => {
+              if (substantive || !live()) return;
+              const line = thinkingFiller(lang(), this.thinkingFillers++);
+              send(`${line} `);
+              spoken = join(spoken, line);
+            }, fillerMs)
+          : null;
+      roundFiller?.unref?.();
+      const stopRoundFiller = () => {
+        if (roundFiller) clearTimeout(roundFiller);
+        roundFiller = null;
+      };
       const feed = () => {
         clearTimeout(watchdog);
         watchdog = setTimeout(giveUp, this.deps.stallTimeoutMs ?? config.llm.stallTimeoutMs);
@@ -594,6 +611,7 @@ export class KobeSession implements CallHost {
       });
       stream.onText((delta) => {
         feed();
+        stopRoundFiller();
         if (!live()) return;
         if (thinking) clearTimeout(thinking);
         segment += delta;
@@ -606,6 +624,7 @@ export class KobeSession implements CallHost {
         result = await stream.final();
       } catch (err) {
         clearTimeout(watchdog);
+        stopRoundFiller();
         this.current = null;
         spoken = join(spoken, segment);
         if ((this.aborted || this.ended) && !timedOut) return finish({ status: "aborted" });
@@ -616,6 +635,7 @@ export class KobeSession implements CallHost {
         return finish({ status: "failed", spoken, substantive, toolsRan, reset: status === 400 });
       }
       clearTimeout(watchdog);
+      stopRoundFiller();
       this.current = null;
       spoken = join(spoken, segment);
 
@@ -640,7 +660,11 @@ export class KobeSession implements CallHost {
       }
 
       const content = echoable(result.content);
-      if (!content.length) {
+      // Thinking alone, with no words and no tool: nothing for the caller. Not kept in the history
+      // (an assistant turn that says nothing), and if only fillers were heard, the offline brain
+      // finishes the step instead of leaving the caller with "Hmm..." and silence.
+      const wordless = !content.some((b) => (b.type === "text" && b.text.trim()) || b.type === "tool_use");
+      if (wordless) {
         if (!substantive) {
           closeLine();
           return finish({ status: "failed", spoken, substantive, toolsRan, reset: false });

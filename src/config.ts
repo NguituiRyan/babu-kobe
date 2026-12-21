@@ -32,7 +32,7 @@ export const config = {
     /** Once the stream is going, give up if it then goes quiet this long. */
     stallTimeoutMs: num("LLM_STALL_TIMEOUT_MS", 8000),
     /** Say a short "Hmm..." if nothing has been heard on this turn after this long (0 = never). */
-    fillerAfterMs: num("FILLER_AFTER_MS", 1500),
+    fillerAfterMs: num("FILLER_AFTER_MS", 1200),
     /** At most this many Claude turns per UTC day across all calls; after that the offline brain answers. */
     dailyTurnCap: num("LLM_DAILY_TURN_CAP", 3000),
   },

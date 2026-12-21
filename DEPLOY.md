@@ -80,7 +80,7 @@ az webapp config appsettings set -g $RG -n $APP --settings \
   LLM_FAST=0 \
   LLM_FIRST_WORD_TIMEOUT_MS=3000 \
   LLM_STALL_TIMEOUT_MS=8000 \
-  FILLER_AFTER_MS=1500 \
+  FILLER_AFTER_MS=1200 \
   LLM_DAILY_TURN_CAP=3000 \
   RELAY_EVENTS=speaker-events \
   IDLE_NUDGE_SECONDS=20 \

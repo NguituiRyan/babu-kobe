@@ -388,6 +388,7 @@ export class OfflineBrain {
     if (last?.name === "record_town" && last.data.town) {
       return t(`Then I must pay: nakupa mji wa ${last.data.town}. Now my turn. Kitendawili!`, `Basi nalipa: nakupa mji wa ${last.data.town}. Sasa zamu yangu. Kitendawili!`);
     }
+    if (last?.name === "record_story_choice" && typeof last.data.chosen === "string") return this.afterChoice(host, last.data.chosen);
     if (last?.name === "remember_caller" && s.memory.name && !s.forgotten) {
       return t(`${s.memory.name}, I will keep your name safe in my shell. Now, shall we have a riddle, or a story?`, `${s.memory.name}, nitalitunza jina lako ndani ya gamba langu. Haya, kitendawili au hadithi?`);
     }

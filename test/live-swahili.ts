@@ -36,7 +36,8 @@ function check(what: string, fn: () => void) {
   }
 }
 
-async function turn(call: SimCall, text: string, quietMs = 2500) {
+// 4 s of quiet ends a turn: a reply after a language switch comes in a second model round.
+async function turn(call: SimCall, text: string, quietMs = 4000) {
   const r = await call.sayAll(text, quietMs, 45000);
   timings.push({ turn: text, ms: r.firstTokenMs });
   console.log(`\n  caller: ${text}\n  kobe (${r.firstTokenMs ?? "?"} ms): ${r.reply}`);

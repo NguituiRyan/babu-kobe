@@ -34,8 +34,10 @@ export function toolFiller(tool: string | undefined, lang: Lang): string {
   }
 }
 
-/** Said when Claude has been thinking for a while and nothing has been heard yet. */
-export const thinkingFiller = (lang: Lang) => (lang === "sw" ? "Mmm..." : "Hmm...");
+const THINKING = { en: ["Hmm...", "Ahh...", "Mmm, mmm..."], sw: ["Mmm...", "Ahh...", "Eheh..."] };
+
+/** Said when Claude has been thinking for a while and nothing has been heard yet; the n-th one in a call. */
+export const thinkingFiller = (lang: Lang, n = 0) => THINKING[lang][n % THINKING[lang].length]!;
 
 /** The caller has gone quiet: a gentle nudge that fits where the game stands. */
 export function nudgeLine(s: CallState): string {

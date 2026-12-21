@@ -500,6 +500,52 @@ describe("model failures", () => {
   });
 });
 
+describe("a tool runs, then Claude says nothing", () => {
+  it("the offline brain finishes the step, so the caller is never left with only a filler", async () => {
+    const llm = new FakeLlm((n) => {
+      if (n === 0) return { text: ["Ahh, sit close... "], tool: { name: "continue_story", input: {} } };
+      if (n === 1) return { tool: { name: "record_story_choice", input: { option: 1 } } };
+      return { text: [] };
+    });
+    const k = await startKobe({ llm, timing: { fillerAfterMs: 0 } });
+    try {
+      const v = newVisitor();
+      const { call } = await SimCall.open(k.ws, v);
+      await call.sayAll("Pakawa!", 200);
+      const r = await call.sayAll("The forest!", 300);
+      assert.match(r.reply, /Ahh, so we go through the Whispering Forest! A wise choice, I will remember it\. Shall I tell you the next chapter now\?/);
+      assert.equal((await k.store.getMemory(key(v)))!.story.choices.path, "forest");
+      // History stays valid: no assistant turn without words, and user and assistant alternate.
+      const last = llm.requests.at(-1)!;
+      assert.equal(last.at(-1)!.role, "user");
+      await call.sayAll("yes", 200);
+      const roles = llm.requests.at(-1)!.map((m) => m.role);
+      for (let i = 1; i < roles.length; i++) assert.ok(!(roles[i] === "assistant" && roles[i - 1] === "assistant"), "no two assistant turns in a row");
+      await call.hangUp();
+    } finally {
+      await k.close();
+    }
+  });
+});
+
+describe("a slow second round after a tool", () => {
+  it("gets one more short filler instead of dead air", async () => {
+    const llm = new FakeLlm((n) => {
+      if (n === 0) return { tool: { name: "switch_language", input: { lang: "sw" } } };
+      return { firstDelayMs: 500, text: ["Haya, tuongee Kiswahili. Kitendawili au hadithi?"] };
+    });
+    const k = await startKobe({ llm, timing: { fillerAfterMs: 150 } });
+    try {
+      const { call } = await SimCall.open(k.ws, newVisitor());
+      const r = await call.sayAll("Tuongee Kiswahili", 300);
+      assert.equal(r.reply, "Haya! Mmm... Haya, tuongee Kiswahili. Kitendawili au hadithi?");
+      await call.hangUp();
+    } finally {
+      await k.close();
+    }
+  });
+});
+
 describe("the caller stumps Kobe", () => {
   it("pays a town and never asks for the answer they already gave", async () => {
     const k = await startKobe();
