@@ -88,12 +88,36 @@ export function localTimeToInstant(now: Date, tz: string, day: "today" | "tomorr
 }
 
 const SW_HOURS = ["sita", "saba", "nane", "tisa", "kumi", "kumi na moja", "kumi na mbili", "moja", "mbili", "tatu", "nne", "tano"];
+const SW_ONES = ["", "moja", "mbili", "tatu", "nne", "tano", "sita", "saba", "nane", "tisa"];
+const SW_TENS = ["", "kumi", "ishirini", "thelathini", "arobaini", "hamsini", "sitini", "sabini", "themanini", "tisini"];
+const SW_DAYS: Record<string, string> = {
+  Monday: "Jumatatu", Tuesday: "Jumanne", Wednesday: "Jumatano", Thursday: "Alhamisi", Friday: "Ijumaa", Saturday: "Jumamosi", Sunday: "Jumapili",
+};
 
-/** Words Kobe can say: "in 2 minutes", "this evening at 7:00", "kesho saa moja jioni". */
+/** A number from 1 to 99 in Kiswahili words: 2 "mbili", 15 "kumi na tano", 45 "arobaini na tano". */
+export function swNumber(n: number): string {
+  if (n < 1 || n > 99 || !Number.isInteger(n)) return String(n);
+  const tens = SW_TENS[Math.floor(n / 10)]!;
+  const ones = SW_ONES[n % 10]!;
+  return tens && ones ? `${tens} na ${ones}` : tens || ones;
+}
+
+/** Swahili time: the day counts from six in the morning, so 07:00 is "saa moja asubuhi" and 19:00 "saa moja jioni". */
+function swClock(hour: number, minute: number): string {
+  const part = (h: number) => (h < 4 ? "usiku" : h < 6 ? "alfajiri" : h < 12 ? "asubuhi" : h < 16 ? "mchana" : h < 20 ? "jioni" : "usiku");
+  const at = (h: number) => `saa ${SW_HOURS[h % 12]!}`;
+  if (minute === 0) return `${at(hour)} ${part(hour)}`;
+  if (minute === 15) return `${at(hour)} na robo ${part(hour)}`;
+  if (minute === 30) return `${at(hour)} na nusu ${part(hour)}`;
+  if (minute === 45) return `${at(hour + 1)} kasoro robo ${part(hour)}`;
+  return `${at(hour)} na dakika ${swNumber(minute)} ${part(hour)}`;
+}
+
+/** Words Kobe can say: "in 2 minutes", "today at 7 in the evening", "kesho saa moja jioni". */
 export function describeWhen(at: Date, now: Date, tz: string, lang: Lang): string {
   const mins = Math.round((at.getTime() - now.getTime()) / 60000);
   if (mins < 60) {
-    if (lang === "sw") return `baada ya dakika ${Math.max(1, mins)}`;
+    if (lang === "sw") return `baada ya dakika ${swNumber(Math.max(1, mins))}`;
     return `in ${Math.max(1, mins)} minute${mins === 1 ? "" : "s"}`;
   }
   const p = zonedParts(at, tz);
@@ -102,12 +126,8 @@ export function describeWhen(at: Date, now: Date, tz: string, lang: Lang): strin
   const tomorrow = new Date(Date.UTC(n.year, n.month - 1, n.day + 1));
   const isTomorrow = p.year === tomorrow.getUTCFullYear() && p.month === tomorrow.getUTCMonth() + 1 && p.day === tomorrow.getUTCDate();
   if (lang === "sw") {
-    // Swahili time counts from 6 a.m.: 7 a.m. is "saa moja asubuhi".
-    const sw = SW_HOURS[p.hour % 12]!;
-    const part = p.hour < 12 ? "asubuhi" : p.hour < 16 ? "mchana" : p.hour < 19 ? "jioni" : "usiku";
-    const mm = p.minute ? ` na dakika ${p.minute}` : "";
-    const day = sameDay ? "leo" : isTomorrow ? "kesho" : p.weekday;
-    return `${day} saa ${sw}${mm} ${part}`;
+    const day = sameDay ? "leo" : isTomorrow ? "kesho" : (SW_DAYS[p.weekday] ?? p.weekday);
+    return `${day} ${swClock(p.hour, p.minute)}`;
   }
   const h12 = p.hour % 12 || 12;
   const clock = `${h12}${p.minute ? `:${String(p.minute).padStart(2, "0")}` : ""}`;

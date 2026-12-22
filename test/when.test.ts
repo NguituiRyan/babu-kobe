@@ -3,7 +3,7 @@
 
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { describeWhen, localTimeToInstant, tzForPhone } from "../src/game/when.ts";
+import { describeWhen, localTimeToInstant, swNumber, tzForPhone } from "../src/game/when.ts";
 import { runTool } from "../src/kobe/tools.ts";
 import { toolHost } from "./helpers.ts";
 
@@ -51,5 +51,33 @@ describe("schedule_callback in the caller's zone", () => {
     const late = await runTool("schedule_callback", { minutes_from_now: 45, promise }, ny);
     assert.equal(late.ok, false);
     assert.match(String(late.data.error), /sleeping time/);
+  });
+});
+
+describe("Kiswahili time words", () => {
+  const tz = "Africa/Nairobi";
+  const now = new Date("2026-12-21T09:00:00Z"); // Monday, noon in Nairobi
+  const at = (iso: string) => describeWhen(new Date(iso), now, tz, "sw");
+
+  it("numbers are words", () => {
+    assert.deepEqual([1, 2, 10, 15, 20, 45, 59].map(swNumber), ["moja", "mbili", "kumi", "kumi na tano", "ishirini", "arobaini na tano", "hamsini na tisa"]);
+    assert.equal(at("2026-12-21T09:02:00Z"), "baada ya dakika mbili");
+    assert.equal(at("2026-12-21T09:45:00Z"), "baada ya dakika arobaini na tano");
+  });
+
+  it("the time of day is Swahili time", () => {
+    assert.equal(at("2026-12-21T16:00:00Z"), "leo saa moja jioni"); // 19:00
+    assert.equal(at("2026-12-21T19:00:00Z"), "leo saa nne usiku"); // 22:00
+    assert.equal(at("2026-12-22T04:00:00Z"), "kesho saa moja asubuhi"); // 07:00
+    assert.equal(at("2026-12-21T10:30:00Z"), "leo saa saba na nusu mchana"); // 13:30
+    assert.equal(at("2026-12-22T05:15:00Z"), "kesho saa mbili na robo asubuhi"); // 08:15
+    assert.equal(at("2026-12-21T15:45:00Z"), "leo saa moja kasoro robo jioni"); // 18:45
+    assert.equal(at("2026-12-21T14:20:00Z"), "leo saa kumi na moja na dakika ishirini jioni"); // 17:20
+  });
+
+  it("weekdays are Kiswahili", () => {
+    assert.equal(at("2026-12-23T16:00:00Z"), "Jumatano saa moja jioni");
+    assert.equal(at("2026-12-27T07:00:00Z"), "Jumapili saa nne asubuhi");
+    assert.equal(at("2026-12-26T06:00:00Z"), "Jumamosi saa tatu asubuhi");
   });
 });
