@@ -416,6 +416,15 @@ describe("page API", () => {
   });
   after(() => k.close());
 
+  it("the page says truly what Kobe keeps and what he is", async () => {
+    const html = await (await fetch(`${k.base}/`)).text();
+    assert.doesNotMatch(html, /Nothing else|only an old tortoise/);
+    assert.match(html, /a first name, a language, one harmless thing you choose to tell him, and your game/);
+    assert.match(html, /forgets you after 60 days/);
+    assert.match(html, /a storytelling tortoise whose voice comes from a computer/);
+    assert.match(html, /Built by Rytrix/);
+  });
+
   it("streams the memory panel over SSE without the visitor id in the URL, and forgets on request", async () => {
     const v = newVisitor();
     const { call } = await SimCall.open(k.ws, v);
