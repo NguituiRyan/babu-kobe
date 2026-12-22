@@ -1,24 +1,23 @@
 <!doctype html>
 <html lang="en">
-  <head><meta charset="UTF-8" /><!-- Shots 33-34 (film 128.6-137.6): Why. Kit D stand-in (S1-D). Shot 33: the fire close, sparks rising, Kobe watching;
-    the camera rises through the tall still, past the canopy into the stars (layers move at their depth rates, 4.4 s).
-    Shot 34: a 0.6 s dissolve through the shared star field into the high wide: the baobab small on a rise, the dark plain
-    with scattered home lights, a far town's glow; on "far away" thin ember arcs reach from the baobab to far lights;
-    a 6 % pull-back. Ends on the light that the next shot's lamp flame matches (1210, 652). --></head>
+  <head><meta charset="UTF-8" /><!-- Shots 33-34 (film 128.6-137.6): Why (N09), on kit W (the 22 Dec evening change drops kit D).
+    Shot 33: the evening fire close, Kobe beside it, sparks rising, a slow push; Hadithi · stories, Vitendawili · riddles on
+    "language and wit". Shot 34: a 0.6 s dissolve to the same world at night, wide, the camera pulling back; home lights far out on
+    the plain; on "far away" thin ember arcs reach from the fire to them. Ends on the light that the next shot's lamp flame
+    matches, at frame (1621, 766). N09 times are placeholders until the re-voiced WAV exists. --></head>
   <body>
     <template>
       <style>
         #root { position: absolute; inset: 0; overflow: hidden; background: #1d1130; }
-        #wd-tall, #wd-wide { position: absolute; inset: 0; overflow: hidden; }
-        #wd-tall .tl-layer { position: absolute; left: 0; top: 0; width: 1920px; }
+        #wd-close, #wd-wide { position: absolute; inset: 0; overflow: hidden; }
         #wd-type { position: absolute; inset: 0; z-index: 30; }
-        #wd-sw1 { left: 150px; top: 300px; font-family: "EB Garamond", serif; font-style: italic; font-weight: 700; font-size: 84px; color: #f2a541; }
-        #wd-en1 { left: 156px; top: 396px; font-size: 32px; opacity: 0.85; }
-        #wd-sw2 { left: 150px; top: 470px; font-family: "EB Garamond", serif; font-style: italic; font-weight: 700; font-size: 84px; color: #f2a541; }
-        #wd-en2 { left: 156px; top: 566px; font-size: 32px; opacity: 0.85; }
+        #wd-sw1 { left: 150px; top: 250px; font-family: "EB Garamond", serif; font-style: italic; font-weight: 700; font-size: 84px; color: #f2a541; }
+        #wd-en1 { left: 156px; top: 346px; font-size: 32px; opacity: 0.85; }
+        #wd-sw2 { left: 150px; top: 420px; font-family: "EB Garamond", serif; font-style: italic; font-weight: 700; font-size: 84px; color: #f2a541; }
+        #wd-en2 { left: 156px; top: 516px; font-size: 32px; opacity: 0.85; }
       </style>
       <div id="root" data-composition-id="world-d" data-width="1920" data-height="1080">
-        <div id="wd-tall"></div>
+        <div id="wd-close"></div>
         <div id="wd-wide"></div>
         <div id="wd-type">
           <p class="label" id="wd-sw1">Hadithi</p>
@@ -30,71 +29,42 @@
       <script>
         (function () {
           var K = window.Kobe, C = K.C, el = K.el, T0 = 128.6;
-          // ---------- D-tall: three layers, each taller than the frame by how far it travels ----------
-          var tall = document.getElementById("wd-tall");
-          function tLayer(id, M, z) {
-            var d = document.createElement("div"); d.id = id; d.className = "tl-layer"; d.style.height = (1080 + M) + "px"; d.style.zIndex = z;
-            var s = el("svg", { width: 1920, height: 1080 + M, viewBox: "0 0 1920 " + (1080 + M) }, d); s.style.display = "block";
-            tall.appendChild(d); return { div: d, svg: s, defs: el("defs", {}, s), M: M };
+          function depthLayers(Ly) {
+            return [
+              { div: Ly.sky.div, depth: 0 }, { div: Ly.stars.div, depth: 0 }, { div: Ly.far.div, depth: 0.12 },
+              { div: Ly.tree.div, depth: 0.35 }, { div: Ly.ground.div, depth: 0.5 }, { div: Ly.fire.div, depth: 0.55 },
+              { div: Ly.kobe.div, depth: 0.55 }, { div: Ly.near.div, depth: 1 },
+            ];
           }
-          var sky = tLayer("wd-sky", 700, 1), trunk = tLayer("wd-trunk", 1600, 2), near = tLayer("wd-near", 2300, 3);
-          el("rect", { x: 0, y: 0, width: 1920, height: 1780, fill: C.night }, sky.svg);
-          el("rect", { x: 0, y: 900, width: 1920, height: 880, fill: K.radial(sky.defs, "wd-sk1", [["0", C.dusk, 1], ["1", C.dusk, 0]], { gradientUnits: "userSpaceOnUse", cx: 960, cy: 1780, r: 1100 }) }, sky.svg);
-          el("ellipse", { cx: 1200, cy: 420, rx: 1300, ry: 220, fill: K.radial(sky.defs, "wd-mw", [["0", C.lav, 0.13], ["1", C.lav, 0]]), transform: "rotate(-18 1200 420)" }, sky.svg);
-          var skyStars = K.stars(el("g", {}, sky.svg), 91, 420, { x: 0, y: 0, w: 1920, h: 1500 });
-          // the baobab, huge: the page drawing x7.5, seen from its foot up into the canopy
-          var tg = el("g", { transform: "translate(-298 330) scale(7.5)" }, trunk.svg);
-          K.baobab(tg, C.sil, 7);
-          el("path", { d: K.BAOBAB.trunk, fill: K.radial(trunk.defs, "wd-bk", [["0", C.ember, 0.75], ["0.4", C.fire, 0.35], ["1", C.fire, 0]], { gradientUnits: "userSpaceOnUse", cx: 120, cy: 310, r: 120 }) }, tg);
-          el("path", { d: "M208 122 C210 142 222 156 230 176 C246 214 236 256 244 300", fill: "none", stroke: C.lav, "stroke-opacity": 0.3, "stroke-width": 0.8 }, tg);
-          // near: ground, the fire close, Kobe watching it
-          el("path", { d: "M0 3040 C500 3020 1200 3030 1920 3010 L1920 3380 L0 3380 Z", fill: "#170c14" }, near.svg);
-          el("path", { d: "M0 3040 C500 3020 1200 3030 1920 3010 L1920 3380 L0 3380 Z", fill: K.radial(near.defs, "wd-gg", [["0", C.ember, 0.5], ["1", C.fire, 0]], { gradientUnits: "userSpaceOnUse", cx: 760, cy: 3080, r: 900 }) }, near.svg);
-          var halo = el("circle", { cx: 760, cy: 2950, r: 560, fill: K.radial(near.defs, "wd-h", [["0", "#ffd27a", 0.5], ["0.25", C.ember, 0.3], ["1", C.fire, 0]]) }, near.svg);
-          el("path", { d: "M600 3090 L930 3040 L938 3066 L610 3118 Z", fill: "#2a1612" }, near.svg);
-          el("path", { d: "M620 3036 L910 3100 L898 3126 L610 3062 Z", fill: "#24120f" }, near.svg);
-          var fire = K.fireSet(near.svg, near.defs, "wd-fire", 765, 3080, 250, 29);
-          [[560, 3110, 60, 30], [980, 3100, 56, 28], [770, 3140, 70, 26]].forEach(function (s) { el("ellipse", { cx: s[0], cy: s[1], rx: s[2], ry: s[3], fill: "#1d1014" }, near.svg); });
-          var kw = el("g", { transform: "translate(1440 3060) scale(2.6)" }, near.svg);
-          K.tortoise(kw, near.defs, { id: "wd-kobe" });
-          var sparks = K.embers(near.div, "wd-sparks", 5, { x: 765, y: 3000, spread: 260, rise: 2100, count: 90, seed: 211 });
-          sparks.canvas.height = 3380; sparks.canvas.style.height = "3380px";
-
-          // ---------- D-wide: from high above, the plain with home lights ----------
-          var wide = document.getElementById("wd-wide");
-          var wl = K.svgLayer(wide, "wd-wl", 1);
-          var W = wl.svg;
-          el("rect", { x: -420, y: -260, width: 2760, height: 1600, fill: C.night }, W);
-          var wStars = K.stars(el("g", {}, W), 92, 200, { x: -400, y: -250, w: 2720, h: 520 });
-          el("ellipse", { cx: 200, cy: 300, rx: 700, ry: 90, fill: K.radial(wl.defs, "wd-town", [["0", "#ffd9a0", 0.55], ["0.3", C.ember, 0.3], ["1", C.fire, 0]]) }, W);
-          el("ellipse", { cx: 900, cy: 300, rx: 1500, ry: 60, fill: K.radial(wl.defs, "wd-hz", [["0", C.plum, 0.9], ["1", C.plum, 0]]) }, W);
-          el("path", { d: "M-420 300 C0 292 600 302 1200 296 C1700 292 2100 300 2340 298 L2340 1340 L-420 1340 Z", fill: "#1b0e22" }, W);
-          el("path", { d: "M-420 300 C0 292 600 302 1200 296 C1700 292 2100 300 2340 298", fill: "none", stroke: C.plum, "stroke-opacity": 0.8, "stroke-width": 1.5 }, W);
-          var swell = K.radial(wl.defs, "wd-sw", [["0", C.dusk, 0.85], ["1", C.dusk, 0]]);
-          [[400, 620, 700, 160], [1500, 520, 600, 120], [900, 900, 900, 200]].forEach(function (h) { el("ellipse", { cx: h[0], cy: h[1], rx: h[2], ry: h[3], fill: swell }, W); });
-          // the rise with the baobab and its small fire
-          el("ellipse", { cx: 560, cy: 790, rx: 260, ry: 60, fill: "#22112b" }, W);
-          el("circle", { cx: 548, cy: 776, r: 90, fill: K.radial(wl.defs, "wd-bf", [["0", "#ffd27a", 0.7], ["0.3", C.ember, 0.35], ["1", C.fire, 0]]) }, W);
-          var bg2 = el("g", { transform: "translate(460 626) scale(0.52)" }, W);
-          K.baobab(bg2, "#120810", 7);
-          // home lights: seeded, smaller and denser toward the horizon; one chosen light lands at (1210, 652)
+          // shot 33: the evening fire, close
+          var closeHost = document.getElementById("wd-close");
+          var A = K.worldW(closeHost, { prefix: "wdc", grade: "dusk", seed: 5 });
+          var aLayers = depthLayers(A.layers);
+          var sparks = K.embers(closeHost, "wdc-sparks", 20, { x: 800, y: 720, spread: 260, rise: 760, count: 70, seed: 211 });
+          // shot 34: the same world at night, wide, with home lights far out on the plain
+          var wideHost = document.getElementById("wd-wide");
+          var B = K.worldW(wideHost, { prefix: "wdw", grade: "night", seed: 3 });
+          var bLayers = depthLayers(B.layers);
+          var lt = K.svgLayer(wideHost, "wdw-lights", 3);            // behind the baobab, on the far plain
+          var arcL = K.svgLayer(wideHost, "wdw-arcs", 9);           // over everything
+          bLayers.push({ div: lt.div, depth: 0.12 }, { div: arcL.div, depth: 0.3 });
           var r = K.rng(404), lights = [];
-          for (var i = 0; i < 40; i++) {
-            var v = Math.pow(r(), 1.7), y = 318 + v * 700, x = -200 + r() * 2300, s = 1.2 + v * 4;
-            if (Math.abs(x - 560) < 240 && Math.abs(y - 760) < 140) continue;
-            lights.push({ x: x, y: y, s: s });
+          for (var i = 0; i < 34; i++) {
+            var x = -300 + r() * 2500, y = 757 + Math.pow(r(), 2) * 34;
+            if (x > 560 && x < 1560 && y < 790) continue;            // keep the baobab's foot clear
+            lights.push({ x: x, y: y, s: 0.7 + (y - 757) / 34 * 1.6 + r() * 0.6 });
           }
-          lights.push({ x: 1210, y: 652, s: 4.2, chosen: true });
-          var glowG = K.radial(wl.defs, "wd-lg", [["0", "#ffd9a0", 0.85], ["0.35", C.ember, 0.35], ["1", C.fire, 0]]);
+          lights.push({ x: 1640, y: 770, s: 2.4, chosen: true });
+          var glowG = K.radial(lt.defs, "wdw-lg", [["0", "#ffd9a0", 0.85], ["0.35", C.ember, 0.35], ["1", C.fire, 0]]);
           var lightEls = lights.map(function (L, k) {
-            el("circle", { cx: L.x, cy: L.y, r: L.s * 5, fill: glowG }, W);
-            return { c: el("circle", { cx: L.x, cy: L.y, r: L.s * 0.6, fill: C.cream }, W), s: 900 + k };
+            el("circle", { cx: L.x, cy: L.y, r: L.s * 6, fill: glowG }, lt.svg);
+            return { c: el("circle", { cx: L.x, cy: L.y, r: L.s * 0.7, fill: C.cream }, lt.svg), s: 900 + k };
           });
-          // ember arcs from the baobab's top to 12 lights (the chosen one last)
-          var arcG = el("g", { fill: "none", stroke: C.ember, "stroke-width": 3, "stroke-linecap": "round" }, W);
-          var targets = lights.filter(function (L) { return !L.chosen && L.y > 360; }).slice(0, 11).concat([lights[lights.length - 1]]);
+          // ember arcs from the fire to ten lights, the chosen one last
+          var arcG = el("g", { fill: "none", stroke: C.ember, "stroke-width": 2.4, "stroke-linecap": "round" }, arcL.svg);
+          var targets = lights.filter(function (L) { return !L.chosen; }).sort(function (a, b) { return Math.abs(a.x - 1000) - Math.abs(b.x - 1000); }).slice(0, 9).concat([lights[lights.length - 1]]);
           var arcs = targets.map(function (L) {
-            var x0 = 553, y0 = 640, mx = (x0 + L.x) / 2, my = Math.min(y0, L.y) - 140 - Math.abs(L.x - x0) * 0.12;
+            var x0 = 1000, y0 = 900, mx = (x0 + L.x) / 2, my = Math.min(y0, L.y) - 120 - Math.abs(L.x - x0) * 0.1;
             var p = el("path", { d: "M" + x0 + " " + y0 + " Q" + mx + " " + my + " " + L.x + " " + L.y }, arcG);
             var len = p.getTotalLength ? p.getTotalLength() : 1200;
             p.setAttribute("stroke-dasharray", len); p.setAttribute("stroke-dashoffset", len);
@@ -102,34 +72,35 @@
           });
 
           var tl = gsap.timeline({ paused: true });
-          // Hadithi · stories, Vitendawili · riddles on "language and wit" (about 130.1)
-          tl.fromTo(["#wd-sw1", "#wd-en1"], { opacity: 0, filter: "blur(8px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.24, ease: "power4.out", stagger: 0.08 }, 130.0 - T0);
-          tl.fromTo(["#wd-sw2", "#wd-en2"], { opacity: 0, filter: "blur(8px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.24, ease: "power4.out", stagger: 0.08 }, 130.45 - T0);
-          tl.to(["#wd-sw1", "#wd-en1", "#wd-sw2", "#wd-en2"], { opacity: 0, filter: "blur(6px)", duration: 0.2, ease: "power2.in", stagger: 0.04 }, 132.3 - T0);
+          // Hadithi · stories, Vitendawili · riddles on "language and wit" (placeholder 130.2, retimed to the new N09)
+          tl.fromTo(["#wd-sw1", "#wd-en1"], { opacity: 0, filter: "blur(8px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.24, ease: "power4.out", stagger: 0.08 }, 130.2 - T0);
+          tl.fromTo(["#wd-sw2", "#wd-en2"], { opacity: 0, filter: "blur(8px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.24, ease: "power4.out", stagger: 0.08 }, 130.65 - T0);
+          tl.to(["#wd-sw1", "#wd-en1", "#wd-sw2", "#wd-en2"], { opacity: 0, filter: "blur(6px)", duration: 0.2, ease: "power2.in", stagger: 0.04 }, 132.5 - T0);
           K.drive(tl, 9.0, function (t) {
-            // shot 33: the rise through the tall still (4.4 s, power2.inOut), continuing until the dissolve
-            var u = K.seg(t, 0, 4.9, 0, 1, "power2.inOut");
-            [sky, trunk, near].forEach(function (l) { l.div.style.transform = "translateY(" + (-l.M * (1 - u)).toFixed(2) + "px)"; });
-            fire.draw(t + T0);
-            var fl = 0.8 + 0.2 * K.noise1((t + T0) * 2.2, 5);
-            halo.setAttribute("fill-opacity", fl.toFixed(3));
-            sparks.draw(t + T0);
-            skyStars.draw(t + T0, 1);
-            // shot 34: dissolve through the star field (133.0, 0.6 s); then a 6 % pull-back
-            var w = K.seg(t, 133.0 - T0, 0.6, 0, 1, "sine.inOut");
-            tall.style.opacity = (1 - w).toFixed(3);
-            wide.style.opacity = w.toFixed(3);
-            var z = K.seg(t, 133.0 - T0, 4.6, 1.06, 1.0, "power2.inOut");
-            wl.div.style.transformOrigin = (1210 + K.OV.x) + "px " + (652 + K.OV.y) + "px";
-            wl.div.style.transform = "scale(" + z.toFixed(5) + ")";
-            wStars.draw(t + T0, 1);
-            lightEls.forEach(function (L) { L.c.setAttribute("fill-opacity", (0.75 + 0.25 * K.noise1((t + T0) * 1.1, L.s)).toFixed(3)); });
-            // arcs reach out on "far away" (about 133.6), 0.12 s apart, each drawn in 0.9 s
-            arcs.forEach(function (a, k) {
-              var d = K.seg(t, 133.6 - T0 + k * 0.12, 0.9, 0, 1, "power2.inOut");
-              a.p.setAttribute("stroke-dashoffset", (a.len * (1 - d)).toFixed(1));
-              a.p.setAttribute("stroke-opacity", (0.9 - 0.35 * K.seg(t, 136.4 - T0, 1.0, 0, 1)).toFixed(3));
-            });
+            var f = t + T0;
+            // shot 33: close on the fire and Kobe, a slow push (4.4 s, then on until the dissolve ends)
+            // framing: the fire (1000, 952) and Kobe (1215, 966) low in frame, the baobab trunk rising behind them
+            var cam = { zoom: K.seg(t, 0, 5.0, 1.85, 2.0, "power1.inOut"), x: -251, y: -372, ox: 1105, oy: 920 };
+            K.multiplane(aLayers, cam);
+            A.draw(f, { stars: 0.6 });
+            // the sparks ride the fire layer (depth 0.55): its screen position under the same camera
+            var kf = 1 + (cam.zoom - 1) * (0.15 + 0.85 * 0.55), pf = 0.06 + 0.94 * 0.55;
+            sparks.draw(f, { x: cam.ox + kf * (1000 - cam.ox) + cam.x * pf, y: cam.oy + kf * (930 - cam.oy) + cam.y * pf });
+            // shot 34: dissolve through at 133.0 (0.6 s), then the wide pulls back and rises
+            var w = K.seg(f, 133.0, 0.6, 0, 1, "sine.inOut");
+            closeHost.style.opacity = (1 - w).toFixed(3);
+            wideHost.style.opacity = w.toFixed(3);
+            if (w > 0) {
+              K.multiplane(bLayers, { zoom: K.seg(f, 133.0, 4.6, 1.0, 0.88, "power2.inOut"), x: 0, y: K.seg(f, 133.0, 4.6, 0, -30, "power2.inOut"), ox: 1000, oy: 800 });
+              B.draw(f, { stars: 1 });
+              lightEls.forEach(function (L) { L.c.setAttribute("fill-opacity", (0.75 + 0.25 * K.noise1(f * 1.1, L.s)).toFixed(3)); });
+              // arcs reach out on "far away" (placeholder 133.5), 0.14 s apart, each drawn in 0.9 s
+              arcs.forEach(function (a, k) {
+                var d = K.seg(f, 133.5 + k * 0.14, 0.9, 0, 1, "power2.inOut");
+                a.p.setAttribute("stroke-dashoffset", (a.len * (1 - d)).toFixed(1));
+                a.p.setAttribute("stroke-opacity", (0.85 - 0.4 * K.seg(f, 136.2, 1.0, 0, 1)).toFixed(3));
+              });
+            }
           });
           window.__timelines["world-d"] = tl;
         })();

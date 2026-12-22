@@ -1,8 +1,8 @@
 <!doctype html>
 <html lang="en">
-  <head><meta charset="UTF-8" /><!-- Shots 40-42 (film 159.3-167.667): Kobe's world at night (kit W `night`, S1-E), a 3 % pull-back.
-    The end title on N11; Kobe withdraws into his shell at 164.1 (kobe-acting.json) over the real K8 goodnight (audio slot 163.2-166.2);
-    end-card lines from 164.0. Placeholders are filled from SUBMISSION.md at go-live. --></head>
+  <head><meta charset="UTF-8" /><!-- Shots 40-42 (film 151.9-160.267): Kobe's world at night (kit W `night`, S1-E), a 3 % pull-back.
+    The end title on N11; Kobe withdraws into his shell at 156.7 (kobe-acting.json) over the real K8 goodnight (audio slot 155.8-158.8);
+    end-card lines from 156.6. Placeholders are filled from SUBMISSION.md at go-live. --></head>
   <body>
     <template>
       <style>
@@ -32,7 +32,7 @@
       </div>
       <script>
         (function () {
-          var K = window.Kobe, T0 = 159.3;
+          var K = window.Kobe, T0 = 151.9;
           var W = K.worldW(document.getElementById("we-stage"), { prefix: "we", grade: "night", seed: 3 });
           var Ly = W.layers;
           var layers = [
@@ -43,20 +43,20 @@
           var tl = gsap.timeline({ paused: true });
           // the end title: per letter, 0.08 s apart, from a soft blur (EB Garamond Bold roman, ember), then dead still
           document.querySelectorAll("#we-title span").forEach(function (s, i) {
-            tl.fromTo(s, { opacity: 0, filter: "blur(8px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.5, ease: "power3.out" }, 159.36 - T0 + i * 0.08);
+            tl.fromTo(s, { opacity: 0, filter: "blur(8px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.5, ease: "power3.out" }, 151.96 - T0 + i * 0.08);
           });
           document.querySelectorAll("#we-sub .word").forEach(function (w, i) {
-            tl.fromTo(w, { opacity: 0, filter: "blur(6px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.3, ease: "power4.out" }, 160.6 - T0 + i * 0.2);
+            tl.fromTo(w, { opacity: 0, filter: "blur(6px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.3, ease: "power4.out" }, 153.2 - T0 + i * 0.2);
           });
-          // end-card lines from 164.0: the three links one after another, then who and the credit
+          // end-card lines from 156.6: the three links one after another, then who and the credit
           document.querySelectorAll("#we-links .lk").forEach(function (w, i) {
-            tl.fromTo(w, { opacity: 0, filter: "blur(6px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.35, ease: "power3.out" }, 164.0 - T0 + i * 0.14);
+            tl.fromTo(w, { opacity: 0, filter: "blur(6px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.35, ease: "power3.out" }, 156.6 - T0 + i * 0.14);
           });
-          tl.fromTo("#we-who", { opacity: 0 }, { opacity: 1, duration: 0.5, ease: "power2.out" }, 164.9 - T0);
-          tl.fromTo("#we-rytrix", { opacity: 0 }, { opacity: 1, duration: 0.5, ease: "power2.out" }, 165.25 - T0);
+          tl.fromTo("#we-who", { opacity: 0 }, { opacity: 1, duration: 0.5, ease: "power2.out" }, 157.5 - T0);
+          tl.fromTo("#we-rytrix", { opacity: 0 }, { opacity: 1, duration: 0.5, ease: "power2.out" }, 157.85 - T0);
           K.drive(tl, 8.367, function (t) {
             K.multiplane(layers, { zoom: K.seg(t, -0.8, 9.2, 1.06, 1.03, "power1.out"), x: 0, y: 0, ox: 1215, oy: 900 });
-            W.draw(t + T0, { stars: 1, withdraw: K.seg(t, 164.1 - T0, 1.2, 0, 1, "power2.inOut") });
+            W.draw(t + T0, { stars: 1, withdraw: K.seg(t, 156.7 - T0, 1.2, 0, 1, "power2.inOut") });
           });
           window.__timelines["world-e"] = tl;
         })();

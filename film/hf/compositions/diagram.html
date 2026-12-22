@@ -1,10 +1,11 @@
 <!doctype html>
 <html lang="en">
-  <head><meta charset="UTF-8" /><!-- Shots 36-39 (film 140.4-159.3, +0.8 s tail): how it's built (N10), 2D on violet over depth layers.
-    The phone's glow becomes the Caller node; "Claude" lights on "Claude plays Babu Kobe"; tool chips land on their phrases;
-    the code card (src/relay/session.ts 779-784); an ember pulse runs the path; the filler timing strip with a placeholder for
-    the waveform of a real "Hmm…" (from the takes). Words only, no logos. Facts: README "How it works", "Measured latency";
-    src/kobe/tools.ts; src/config.ts:35 (FILLER_AFTER_MS 650). --></head>
+  <head><meta charset="UTF-8" /><!-- Shots 36-38 (film 140.4-151.9, +0.8 s tail under the end title's leak): how it's built, on the short N10
+    (22 Dec evening change: about 11 s; shot 39, the filler strip, is gone). 2D on violet over a slow depth slide. The phone's glow
+    becomes the Caller node; "Claude" lights on "Claude plays Babu Kobe"; an ember pulse runs the path on "Twilio ConversationRelay
+    carries his voice"; the camera reframes on the server on "Code keeps the game honest"; the code card (src/relay/session.ts 779-784) rises
+    on "Code keeps the game honest" and folds into the first chip; the chips land on their phrases; the whole picture holds to the end title. Words only, no logos. N10 word times are
+    placeholders (11.0 s) until the re-voiced WAV exists; retime the cues marked N10. Facts: README "How it works"; src/kobe/tools.ts. --></head>
   <body>
     <template>
       <style>
@@ -28,14 +29,6 @@
         #dg-code .ln { display: inline-block; width: 64px; color: rgba(185, 167, 201, 0.45); }
         #dg-code .kw { color: #f2a541; }
         #dg-code .hl { display: block; margin: 0 -44px; padding: 0 44px; background: rgba(242, 165, 65, 0.14); color: #f6e7c8; font-style: italic; }
-        /* the filler timing strip */
-        #dg-strip { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; }
-        .st-lab { position: absolute; margin: 0; font-family: "Nunito", sans-serif; font-weight: 800; font-size: 22px; letter-spacing: 0.06em; color: #b9a7c9; white-space: nowrap; }
-        #st-rule { left: 150px; top: 330px; font-family: "EB Garamond", serif; font-style: italic; font-weight: 400; font-size: 64px; letter-spacing: 0; color: #f6e7c8; }
-        #st-wave { position: absolute; left: 872px; top: 560px; width: 560px; height: 150px; border: 2px dashed rgba(246, 231, 200, 0.3); }
-        #st-wave p { position: absolute; left: 20px; top: 50px; margin: 0; font-family: "Nunito", sans-serif; font-weight: 800; font-size: 20px; letter-spacing: 0.12em; color: #f2a541; white-space: nowrap; }
-        #st-wave p + p { top: 82px; font-weight: 700; letter-spacing: 0.02em; color: #b9a7c9; }
-        #st-small { position: absolute; left: 150px; top: 860px; width: 1500px; margin: 0; font-family: "Nunito", sans-serif; font-weight: 700; font-size: 25px; line-height: 1.4; color: #b9a7c9; }
       </style>
       <div id="root" data-composition-id="diagram" data-width="1920" data-height="1080">
         <svg id="dg-far" viewBox="-200 0 2320 1080"></svg>
@@ -56,17 +49,6 @@
             <p id="dg-trio">record_town · schedule_callback · remember_caller</p>
             <p id="dg-cb">callbacks placed by Twilio</p>
             <p class="label" id="dg-carries">speech in and out · barge-in · keypad · English and Kiswahili</p>
-          </div>
-          <div id="dg-strip">
-            <p class="label" id="st-rule">No word after 0.65 s → he murmurs</p>
-            <p class="st-lab" id="st-0" style="left:286px;top:740px">0 S</p>
-            <p class="st-lab" id="st-5" style="left:704px;top:740px">0.5 S</p>
-            <p class="st-lab" id="st-10" style="left:1144px;top:740px">1.0 S</p>
-            <p class="st-lab" id="st-15" style="left:1584px;top:740px">1.5 S</p>
-            <p class="st-lab" id="st-last" style="left:150px;top:520px">THE CALLER STOPS</p>
-            <p class="st-lab" id="st-65" style="left:884px;top:500px;color:#f2a541">0.65 S · FILLER_AFTER_MS</p>
-            <div id="st-wave"><p>REAL CALL AUDIO · FROM THE TAKES</p><p>the waveform of a real “Hmm…”, shown, not played</p></div>
-            <p id="st-small">In our local tests (22 Dec 2026, 19 turns, simulator, from Nairobi): first sound median 0.66 s; Claude's first word median 0.99 s. On a phone call, speech recognition and text to speech add time.</p>
           </div>
         </div>
         <div id="dg-code">
@@ -105,14 +87,6 @@
           var cbLen = 900; cb.setAttribute("stroke-dashoffset", 0);
           var pulse = el("circle", { cx: 210, cy: 566, r: 10, fill: C.cream }, W);
           var pulseHalo = el("circle", { cx: 210, cy: 566, r: 34, fill: K.radial(wdefs, "dg-ph", [["0", C.ember, 0.7], ["1", C.ember, 0]]) }, W);
-          // the strip's axis, ticks, the 0.65 s marker
-          var strip = document.getElementById("dg-strip");
-          var sv = el("svg", { width: 1920, height: 1080, viewBox: "0 0 1920 1080", style: "position:absolute;left:0;top:0" }, strip);
-          var axis = el("path", { d: "M300 720 L1620 720", stroke: C.lav, "stroke-opacity": 0.6, "stroke-width": 3 }, sv);
-          [300, 740, 1180, 1620].forEach(function (x) { el("path", { d: "M" + x + " 708 L" + x + " 732", stroke: C.lav, "stroke-opacity": 0.6, "stroke-width": 2 }, sv); });
-          var mark = el("path", { d: "M872 520 L872 740", stroke: C.ember, "stroke-width": 3 }, sv);
-          el("path", { d: "M300 640 C420 600 520 680 640 640 C700 620 760 660 800 640", fill: "none", stroke: C.cream, "stroke-opacity": 0.0 }, sv);
-          var silence = el("rect", { x: 300, y: 600, width: 572, height: 80, fill: C.lav, "fill-opacity": 0.06 }, sv);
 
           var tl = gsap.timeline({ paused: true });
           function blurIn(sel, at, o) { tl.fromTo(sel, { opacity: 0, filter: "blur(8px)" }, { opacity: o == null ? 1 : o, filter: "blur(0px)", duration: 0.24, ease: "power4.out" }, at); }
@@ -124,35 +98,28 @@
           blurIn(["#dg-caller", "#dg-caller-d"], t(140.9));
           blurIn(["#dg-twilio", "#dg-twilio-d"], t(141.3));
           blurIn(["#dg-server", "#dg-server-d"], t(141.7));
-          // chips land under the server on their phrases (the wood pops sit one frame after: 144.9, 146.6, 148.2)
-          [["#dg-c1", 144.87], ["#dg-c2", 146.57], ["#dg-c3", 148.17]].forEach(function (c) {
+          // N10: "...carries his voice" (~142.3-145.0): the carries line and the callback arc
+          blurIn("#dg-carries", t(143.3));
+          blurIn("#dg-cb", t(144.0), 1);
+          // N10: chips land under the server on "tells the story as written" / "picks the riddles" / "judges every guess"
+          [["#dg-c1", 147.2], ["#dg-c2", 148.9], ["#dg-c3", 149.9]].forEach(function (c) {
             tl.fromTo(c[0], { opacity: 0, y: -14, filter: "blur(6px)" }, { opacity: 1, y: 0, filter: "blur(0px)", duration: 0.32, ease: "expo.out" }, t(c[1]) - 0.03);
           });
-          blurIn("#dg-trio", t(148.3), 1);
-          // the code card carries across from the continue_story chip (148.6), holds, then leaves (150.9)
-          tl.fromTo("#dg-code", { opacity: 0, scale: 0.36, x: -120, y: 260, filter: "blur(6px)" }, { opacity: 1, scale: 1, x: 0, y: 0, filter: "blur(0px)", duration: 0.55, ease: "power3.inOut" }, t(148.4));
-          tl.to("#dg-code", { opacity: 0, scale: 0.97, filter: "blur(6px)", duration: 0.25, ease: "power2.in" }, t(150.4));
-          blurIn("#dg-carries", t(150.55));
-          blurIn("#dg-cb", t(152.1), 1);
-          // shot 39: the diagram steps back, the timing strip comes forward
-          tl.to("#dg-plane", { opacity: 0.16, duration: 0.5, ease: "power2.inOut" }, t(153.6));
-          tl.fromTo("#dg-strip", { opacity: 0 }, { opacity: 1, duration: 0.5, ease: "power2.inOut" }, t(153.75));
-          blurIn("#st-rule", t(154.2));
-          tl.fromTo(["#st-last", "#st-0", "#st-5", "#st-10", "#st-15"], { opacity: 0 }, { opacity: 1, duration: 0.3, stagger: 0.05 }, t(154.0));
-          blurIn(["#st-65", "#st-wave"], t(154.5));
-          blurIn("#st-small", t(155.4));
-          K.drive(tl, 19.7, function (tt) {
+          blurIn("#dg-trio", t(150.6), 1);
+          // N10 "Code keeps the game honest": the code card rises from the server as the camera reframes on it, holds,
+          // then folds into the continue_story chip as that chip lands on "tells the story as written"
+          tl.fromTo("#dg-code", { opacity: 0, scale: 0.36, x: -120, y: 260, filter: "blur(6px)" }, { opacity: 1, scale: 1, x: 0, y: 0, filter: "blur(0px)", duration: 0.55, ease: "power3.inOut" }, t(145.3));
+          tl.to("#dg-code", { opacity: 0, scale: 0.36, x: -120, y: 260, filter: "blur(4px)", duration: 0.4, ease: "power3.in" }, t(146.85));
+          K.drive(tl, 12.3, function (tt) {
             var f = tt + T0;
-            // depth layers slide laterally 4 % over the build; the camera reframes 1.3x on the server, back, then 1.2x on the strip
-            var slide = K.seg(tt, 0, 19.7, 38, -38, "power1.inOut");
+            // depth layers slide laterally 4 % over the build; the camera reframes 1.3x on the server on "Code keeps the game honest"
+            var slide = K.seg(tt, 0, 12.3, 38, -38, "power1.inOut");
             document.getElementById("dg-far").style.transform = "translateX(" + (slide * 0.35).toFixed(2) + "px)";
             var z = 1, cx = 1220, cy = 600;
-            z = K.seg(f, 144.6, 1.3, 1, 1.3, "power2.inOut");
-            z = z + K.seg(f, 150.0, 0.8, 0, 1, "power2.inOut") * (1 - z);
-            var zs = K.seg(f, 153.6, 1.2, 1, 1.2, "power2.inOut");
-            var sx = K.seg(f, 153.6, 1.2, 0, 1, "power2.inOut");
-            var fx = cx + (960 - cx) * sx, fy = cy + (700 - cy) * sx, k = z * zs;
-            var px = fx + slide * (1 - sx), py = fy;
+            z = K.seg(f, 145.2, 1.2, 1, 1.3, "power2.inOut");
+            z = z + K.seg(f, 150.55, 0.9, 0, 1, "power2.inOut") * (1 - z);   // back to the whole picture for the last hold
+            var fx = cx, fy = cy, k = z;
+            var px = fx + slide, py = fy;
             document.getElementById("dg-cam").style.transform = "translate(" + (px - k * fx).toFixed(2) + "px," + (py - k * fy).toFixed(2) + "px) scale(" + k.toFixed(5) + ")";
             fstars.draw(f, 0.8);
             // wires draw on as their nodes arrive
@@ -163,13 +130,14 @@
             heads[0].setAttribute("stroke-opacity", K.seg(f, 141.2, 0.2, 0, 1).toFixed(3));
             heads[1].setAttribute("stroke-opacity", K.seg(f, 141.35, 0.2, 0, 1).toFixed(3));
             dots.forEach(function (d, i) { d.setAttribute("opacity", K.seg(f, [140.9, 141.3, 141.7, 140.44][i], 0.25, 0, 1).toFixed(3)); });
-            cb.setAttribute("opacity", K.seg(f, 152.0, 0.4, 0, 1).toFixed(3));
+            cb.setAttribute("opacity", K.seg(f, 144.0, 0.4, 0, 1).toFixed(3));
             // light match: the phone's glow (room-h, about (1268, 760)) travels to the Caller node, then the ember pulse runs the path
             var g = K.seg(f, 140.4, 0.9, 0, 1, "power2.inOut");
             var px0 = 1268 + (210 - 1268) * g, py0 = 760 + (566 - 760) * g;
-            var a = K.seg(f, 150.5, 1.1, 0, 1, "power1.inOut"), b = K.seg(f, 151.65, 0.6, 0, 1, "power1.inOut");
-            var run = f >= 150.5 && f < 152.35;
-            if (run) { px0 = b > 0 ? 1220 + (210 - 1220) * b : 210 + (1220 - 210) * a; py0 = 566; }
+            // N10 "...Twilio ConversationRelay carries his voice": caller -> Claude (142.4-143.9), Claude -> caller (143.9-145.0)
+            var a = K.seg(f, 142.4, 1.5, 0, 1, "power1.inOut"), b = K.seg(f, 143.9, 1.1, 0, 1, "power1.inOut");
+            var run = f >= 142.4 && f < 145.0;
+            if (run) { px0 = b > 0 ? 1640 + (210 - 1640) * b : 210 + (1640 - 210) * a; py0 = 566; }
             pulse.setAttribute("cx", px0.toFixed(1)); pulse.setAttribute("cy", py0.toFixed(1));
             pulseHalo.setAttribute("cx", px0.toFixed(1)); pulseHalo.setAttribute("cy", py0.toFixed(1));
             var vis = f < 141.3 ? 1 - K.seg(f, 141.0, 0.3, 0, 1) : run ? 1 : 0;

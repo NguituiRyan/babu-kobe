@@ -3,7 +3,7 @@
  * Everything here is a pure function of a seed and of timeline time: no clock, no Math.random.
  * The 2.5D world is the storyboard's fallback: the page's own baobab drawing (public/index.html)
  * in parallax layers over a rendered-light sky. When the 3D artist's kit stills land in
- * assets/3d/kit-*/, a scene swaps a drawn layer for the still (Kobe.imgLayer) without other changes.
+ * the assets/3d/kit-w, kit-c and kit-r folders, a scene swaps a drawn layer for the still (Kobe.imgLayer) without other changes.
  */
 (function () {
   "use strict";

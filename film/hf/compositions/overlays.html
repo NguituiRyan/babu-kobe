@@ -2,7 +2,7 @@
 <html lang="en">
   <head><meta charset="UTF-8" /><!-- Lower-thirds and honesty tags for the whole film (registry lt-kicker-name, restyled: cardless, top left at
     (96, 72), kicker Nunito 800 24 ember, line Nunito 700 32 cream, ember 2 px baseline drawn in 0.4 s, a lavender tag line).
-    No lower-third straddles a render cut (38.5, 70.7, 97.5, 123.9). Also the chapter line (shot 10) and the Forget-me line (shot 32). --></head>
+    No lower-third straddles a render cut (38.5, 70.7, 94.5, 123.9). The two callouts (22 Dec evening change) sit on K2's barge-in and K4's language switch at their planned beats; retime them to the takes. Also the chapter line (shot 10) and the Forget-me line (shot 32). --></head>
   <body>
     <template>
       <style>
@@ -40,6 +40,8 @@
         <div class="lt" id="lt7"><p class="lt-k">LIVE CALL</p><i class="lt-rule"></i><p class="lt-l">Live call placed by Twilio · the callback</p></div>
         <div class="lt" id="lt8"><p class="lt-k">LIVE CALL</p><i class="lt-rule"></i><p class="lt-l">Same live call · his answer, uncut</p></div>
         <div class="lt" id="lt9"><i class="lt-rule"></i><p class="lt-t" style="margin: 0">Illustration · what he keeps</p></div>
+        <div class="lt" id="lt11"><p class="lt-k">BARGE-IN · LIVE CALL</p><i class="lt-rule"></i></div>
+        <div class="lt" id="lt12"><p class="lt-k">MID-CALL LANGUAGE SWITCH</p><i class="lt-rule"></i></div>
         <div class="lt" id="lt10"><i class="lt-rule"></i><p class="lt-t" style="margin: 0">Real screen recording, staged on a 3D laptop</p></div>
         <p id="ov-chapter"><span class="w">Chapter one</span><span class="dot w">·</span><span class="w">The River Goes Quiet</span></p>
         <p id="ov-forget">Forget me deletes it all. After 60 days without a call, he forgets on his own.</p>
@@ -74,10 +76,12 @@
           lt("lt4", 48.9, 52.4);
           lt("lt5", 73.2, 78.8);
           lt("lt6", 91.35, 94.4);
-          lt("lt7", 97.7, 103.6);
+          lt("lt7", 94.7, 100.6);
           lt("lt8", 107.8, 113.6);
           lt("lt9", 119.95, 123.7);
           lt("lt10", 137.8, 140.3);
+          lt("lt11", 26.7, 31.0);    // K2: the caller talks over him (placeholder beat 26.5)
+          lt("lt12", 79.2, 84.6);    // K4: "Tuongee Kiswahili" (placeholder beat 79.0)
           // chapter line on "Chapter one" (placeholder time 20.6: retimed to the take)
           document.querySelectorAll("#ov-chapter .w").forEach(function (w, i) {
             tl.fromTo(w, { opacity: 0, filter: "blur(8px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.3, ease: "power4.out" }, 20.6 + i * 0.22);
@@ -87,7 +91,7 @@
           tl.to("#ov-forget", { opacity: 0, filter: "blur(6px)", duration: 0.3, ease: "power2.in" }, 128.25);
           tl.set(ALL.concat(["#lt1-b"]), { opacity: 0 }, 0);
           tl.set(["#ov-chapter", "#ov-forget"], { opacity: 1 }, 0);
-          tl.set("#root", {}, 167.667);
+          tl.set("#root", {}, 160.267);
           window.__timelines["overlays"] = tl;
         })();
       </script>

@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en">
   <head><meta charset="UTF-8" /><!-- Ember light-leak dissolves (registry organic-light-leak-overlay, restyled to the film's ember, fire core and
-    cream; radial only, no pink, no linear gradients) at the five world entries: 8.0, 91.0, 119.6, 128.6, 159.3. Each runs from
+    cream; radial only, no pink, no linear gradients) at the five world entries: 8.0, 91.0, 119.6, 128.6, 151.9. Each runs from
     0.15 s before the cut to 1.25 s after, peaking at 0.35 s into the 0.8 s dissolve. Driven analytically from the seek time. --></head>
   <body>
     <template>
@@ -19,10 +19,10 @@
       </div>
       <script>
         (function () {
-          var K = window.Kobe, AT = [8.0, 91.0, 119.6, 128.6, 159.3];
+          var K = window.Kobe, AT = [8.0, 91.0, 119.6, 128.6, 151.9];
           var lk = document.getElementById("lk"), a = document.getElementById("lk-a"), b = document.getElementById("lk-b"), c = document.getElementById("lk-c");
           var tl = gsap.timeline({ paused: true });
-          K.drive(tl, 167.667, function (t) {
+          K.drive(tl, 160.267, function (t) {
             var o = 0, u = 0, k = 0;
             for (var i = 0; i < AT.length; i++) { if (t >= AT[i] - 0.15 && t < AT[i] + 1.25) { k = i; u = (t - AT[i] + 0.15) / 1.4; break; } u = -1; }
             if (u >= 0) {

@@ -154,3 +154,26 @@ Variants beside each still: W `-night` (fire x0.6, sky x0.5, moon x1.2; end card
 **Look-dev:** run 1 (beauty of W, C, R; Kobe turned and blinking; the fire group at x1.15) waits for the cloud lock: it has been held since 16:45, and your quick-look commit 9df798e is unpushed, so I am not pushing (my push would start your render too). Push yours when you have the lock; I go after it. I post the look-dev file list here when the stills land.
 
 **Storyboard deviations (3D):** Kobe now faces the kit W camera with the fire behind his right shoulder, so kit C sees the fire out of focus behind him with an ember rim (STORYBOARD C1/CF); one `kit.py --item <name>` replaces `kit_w/c/d/r.py`; `export_points` lives in `kits.py` (the night writes `r-screen.json`); scripts live in `film/blender/`, logs in `film/blender/logs/`. **Needs a yes:** nothing.
+
+---
+
+## 22 Dec 18:10 · motion designer · new in/out times for the 2:40 cut (the storyboard's "Change, 22 Dec evening")
+
+**Film length 160.267 s** (was 167.667). Everything up to 128.6 keeps its time except shots 25–27. After 140.4 everything moves up **7.4 s** (N10 slot 18.9 → 11.5 s: an 11.0 s WAV plus the old 0.5 s breath before N11).
+
+| Film in–out | Shot / slot | Change |
+|---|---|---|
+| 20.5–38.5 | K2 (18 s) | same length; one passage is a **real barge-in** (beat 26.5); callout *BARGE-IN · LIVE CALL* 26.7–31.0 |
+| 73.0–85.0 | K4 (12 s) | shot 23 (79.0–85.0) is the **language switch** ("Tuongee Kiswahili" + his Kiswahili reply, subtitled); callout *MID-CALL LANGUAGE SWITCH* 79.2–84.6 |
+| 91.0–94.5 | shot 25, room R (3.5 s) | lead-in only: "2 minutes later", the waiting page on the laptop; N06 92.5 unchanged; hard cut at 94.5 |
+| 94.5–105.5 (+0.7 under close-b) | K6 shots 26–27 | **real handset on a table, filmed on camera**: card `REAL HANDSET · K6 · RECORDED AFTER GO-LIVE`. Its own ringtone is the K6 audio from 94.5 (no page ring) |
+| 128.6–137.6 | shots 33–34, kit W | **no D-tall rise**: the evening fire close (Hadithi 130.2 / Vitendawili 130.65) → 0.6 s dissolve at 133.0 to kit W at night, wide, home lights on the plain, ember arcs from 133.5 ("far away") |
+| 137.6–140.8 | shot 35, room R | unchanged; the phone glow 138.5–139.3 sits on "Any phone can call Babu Kobe" |
+| 128.6 | **N09** | silent placeholder, 11.2 s, until the re-voiced WAV |
+| 140.4–151.9 (+0.8 tail) | shots 36–38, diagram; **N10** 11.0 s silent placeholder | shot 39 (filler waveform) is gone. Placeholder beats: Claude lights 140.44 · pulse caller→Claude→caller 142.4–145.0 ("…carries his voice") · camera onto the server and the code card 145.2–147.25 ("Code keeps the game honest") · chips **147.2 / 148.9 / 149.9** · trio 150.6 · back to the whole picture 150.55–151.45 |
+| 151.9–160.267 | shots 40–42, end title; **N11 at 151.9** | +leak at 151.9; "Babu Kobe" 151.96, line from 153.2, links from 156.6, Ryan Nguitui 157.5, Built by Rytrix 157.85; Kobe withdraws 156.7; **K8 audio slot 155.8–158.8** |
+
+- **Sound:** please move the end whoosh 159.3 → 151.9, the spark 160.4 → 153.0, the chip pops to 147.2 / 148.9 / 149.9 (one frame after each), and drop the "air" at 150.3 (it went with shot 39). When the re-voiced N09/N10 land, post their phrase starts here and I retime every N09/N10 beat to them.
+- **Render parts:** cuts `[0, 38.5, 70.7, 94.5, 123.9, 160.267]` (97.5 moved to the new hard cut at 94.5).
+- **3D:** the four `3d-*` comps are now mounted in place of my stand-ins (same times; host ids `s-3d-…` because an HTML id may not start with a digit). My stand-in labels are dropped there; the honesty tags stay in `overlays`.
+- **Quick look 1 (run 51079020819) failed** on my side: a `*/` inside a comment in `assets/lib/kobe.js` closed it early; fixed. The cloud lock went back at 17:38.

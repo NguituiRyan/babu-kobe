@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en">
-  <head><meta charset="UTF-8" /><!-- Footage slot K6 (film 94.5-105.5). Placeholder card until the real footage is recorded. --></head>
+  <head><meta charset="UTF-8" /><!-- Footage slot K6 (film 94.5-105.5): a real handset on a table, filmed on camera. Placeholder card until it is recorded. --></head>
   <body>
     <template>
       <style>#root { position: absolute; inset: 0; }</style>
@@ -8,15 +8,15 @@
         <div class="card" id="k6-card">
           <div class="c-frame"></div>
           <p class="c-id">K6</p>
-          <p class="c-kicker">REAL CALL · K6 · RECORDED AFTER GO-LIVE</p>
-          <h2 class="c-title">The callback: Answer, and his whole Hodi hodi greeting, uncut.</h2>
+          <p class="c-kicker">REAL HANDSET · K6 · RECORDED AFTER GO-LIVE</p>
+          <h2 class="c-title">The callback on a real phone: it rings on the table, is answered, and he says Hodi hodi.</h2>
           <ul class="c-beats">
-            <li data-t="94.5"><b>1:34.5</b><span>The page rings on the laptop, with the real ringtone</span></li>
-            <li data-t="97.5"><b>1:37.5</b><span>Answer pressed; 1.0 → 1.6× on the transcript</span></li>
-            <li data-t="101"><b>1:41.0</b><span>Underline: said on a first call and on every call he places</span></li>
+            <li data-t="94.5"><b>1:34.5</b><span>A real phone rings on a wooden table, filmed on camera, its own ringtone</span></li>
+            <li data-t="97.5"><b>1:37.5</b><span>The call is answered</span></li>
+            <li data-t="101"><b>1:41.0</b><span>His whole greeting, uncut: said on a first call and on every call he places</span></li>
           </ul>
-          <p class="c-must">Must contain the whole greeting, including: a computer gives me my voice. The call is placed by Twilio.</p>
-          <p class="c-here">FILM 1:37.5</p>
+          <p class="c-must">Must contain the whole greeting, including: a computer gives me my voice. Placed by Twilio; no number or brand mark in frame.</p>
+          <p class="c-here">FILM 1:34.5</p>
           <p class="c-len">11.0 S SLOT · 1:34.5 – 1:45.5</p>
           <div class="c-ruler"><div class="c-fill"></div>
             <div class="c-tick" data-t="94.5"><i>1:34.5</i></div>
@@ -29,7 +29,7 @@
       <script>
         (function () {
           var tl = gsap.timeline({ paused: true });
-          Kobe.card(tl, { root: document.getElementById("k6-card"), slotIn: 94.5, slotOut: 105.5, filmIn: 97.5, dur: 8.7, detailsAt: 0.3 });
+          Kobe.card(tl, { root: document.getElementById("k6-card"), slotIn: 94.5, slotOut: 105.5, filmIn: 94.5, dur: 11.7, detailsAt: 0 });
           window.__timelines["slot-k6"] = tl;
         })();
       </script>

@@ -31,7 +31,7 @@
             { id: "cap-d1", start: 0.3, end: 1.36 },
             { id: "cap-d2", start: 1.5, end: 2.8 },
             { id: "cap-d3", start: 21.4, end: 25.9 },
-            { id: "cap-d4", start: 163.3, end: 166.1 },
+            { id: "cap-d4", start: 155.9, end: 158.7 },
           ];
           var tl = gsap.timeline({ paused: true });
           function covered(d) { return list.some(function (c) { return c.start < d.end && c.end > d.start; }); }
@@ -55,7 +55,7 @@
             tl.set(g, { opacity: 1 }, c.start);
             tl.set(g, { opacity: 0 }, c.end);
           });
-          tl.set("#root", {}, 167.667);
+          tl.set("#root", {}, 160.267);
           window.__timelines["captions"] = tl;
         })();
       </script>
