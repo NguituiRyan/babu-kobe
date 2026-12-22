@@ -64,6 +64,29 @@ describe("checkAnswer", () => {
     assert.equal(judgeGuess(riddle("rain"), "is it the rain?"), "correct");
     assert.equal(judgeGuess(riddle("rain"), "a stone"), "wrong");
   });
+  it("the tortoise riddle is won in Kiswahili, or by pointing at Kobe himself", () => {
+    const tortoise = riddle("tortoise");
+    for (const u of ["Kobe!", "Ni kobe", "It's you, Babu Kobe", "You!", "Ni wewe!", "Is it you?", "It's a tortoise, Babu Kobe"]) {
+      assert.equal(judgeGuess(tortoise, u), "correct", u);
+    }
+    // Speaking to Kobe while thinking, asking him something, or a wrong guess is not the answer.
+    for (const u of ["Hmm, Kobe...", "Can you give me a hint?", "Kobe, is it a stone?", "Thank you"]) assert.notEqual(judgeGuess(tortoise, u), "correct", u);
+    // Pointing at Kobe only answers the riddle about Kobe.
+    assert.equal(judgeGuess(riddle("egg"), "Kobe!"), "wrong");
+    assert.equal(judgeGuess(riddle("egg"), "You!"), "wrong");
+  });
+  it("a single guess hedged as a question is one guess, in English and Kiswahili", () => {
+    const egg = riddle("egg");
+    for (const u of ["Hmm, Kobe, is it an egg?", "Ni yai, sio?", "Si ni yai?", "Is it an egg or not?", "It's an egg, right?", "Babu, I think it's an egg, isn't it?"]) {
+      assert.equal(judgeGuess(egg, u), "correct", u);
+    }
+    // Real lists, alternatives and negations are still one-guess-please.
+    assert.equal(judgeGuess(egg, "an egg or a stone"), "hedged");
+    assert.equal(judgeGuess(egg, "yai au jiwe"), "hedged");
+    assert.equal(judgeGuess(riddle("rain"), "not the rain"), "hedged");
+    assert.equal(judgeGuess(riddle("rain"), "si mvua"), "hedged");
+    assert.equal(judgeGuess(egg, "Kobe, egg, shadow, drum"), "hedged");
+  });
   it("only claims tradition where it is sure: at most nine traditional riddles, the rest marked new", () => {
     const traditional = RIDDLES.filter((r) => r.traditional).map((r) => r.id);
     assert.deepEqual(traditional, ["egg", "pineapple", "shadow", "road", "drum", "umbrella", "comb", "eyes"]);
@@ -85,6 +108,22 @@ describe("towns (nakupa mji)", () => {
     assert.equal(cleanTown("Kenyatta Hospital"), null);
     assert.equal(cleanTown("shule ya Mwangaza"), null);
     assert.equal(cleanTown("house 24"), null);
+  });
+  it("strips politeness and filler, and capitalises the town properly", () => {
+    assert.equal(cleanTown("Kisumu please"), "Kisumu");
+    assert.equal(cleanTown("Okay okay, Kakamega please, Babu Kobe!"), "Kakamega");
+    assert.equal(cleanTown("hmm, I think Kisii town"), "Kisii");
+    assert.equal(cleanTown("Nakupa mji wa Homa Bay, tafadhali"), "Homa Bay");
+  });
+  it("keeps a town Kobe does not know when the caller clearly gives one", () => {
+    assert.equal(cleanTown("I give you Kapenguria!"), "Kapenguria");
+    assert.equal(cleanTown("Nakupa Eldama Ravine"), "Eldama Ravine");
+    assert.equal(cleanTown("ruiru please"), "Ruiru");
+  });
+  it("a non-answer or a late riddle answer is not a town", () => {
+    for (const u of ["I don't know", "I DON'T KNOW", "sijui", "no idea", "I give up", "you choose", "egg", "Yai", "a tortoise", "tell me a story", "another riddle please"]) {
+      assert.equal(cleanTown(u), null, u);
+    }
   });
   it("refuses non-towns and unkind words", () => {
     assert.equal(cleanTown("no"), null);

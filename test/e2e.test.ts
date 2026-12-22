@@ -75,6 +75,26 @@ describe("offline brain over /sim", () => {
     await call.hangUp();
   });
 
+  it("after the third wrong guess the right answer is too late; a non-town is asked again kindly, then the town is kept", async () => {
+    const v = newVisitor();
+    const { call } = await SimCall.open(k.ws, v);
+    await call.say("riddle");
+    await call.say("Tega");
+    const id = (await k.store.getMemory(key(v)))!.riddles.asked.at(-1)!;
+    await call.say("a xylophone");
+    await call.say("a submarine");
+    assert.match(await call.say("a telescope"), /Nipe mji/);
+    const late = await call.say(riddle(id).answers[0]!);
+    assert.doesNotMatch(late, /right|Umepata/i);
+    assert.match(late, /Which town do you give me\?/);
+    assert.match(await call.say("I don't know"), /Any town at all will do/);
+    assert.match(await call.say("Kisumu please"), /Asante! Kisumu is mine now/);
+    const m = (await k.store.getMemory(key(v)))!;
+    assert.deepEqual(m.townsWon, ["Kisumu"]);
+    assert.deepEqual(m.riddles.solved, []);
+    await call.hangUp();
+  });
+
   it("Paukwa/Pakawa opens the story; a spoken choice persists into a second call that recalls it", async () => {
     const v = newVisitor();
     const { call } = await SimCall.open(k.ws, v);

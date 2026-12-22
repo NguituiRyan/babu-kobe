@@ -5,7 +5,7 @@
 import { z } from "zod";
 import data from "../content/riddles.json" with { type: "json" };
 import type { Lang } from "../store/types.ts";
-import { containsPhrase, normalize, sameWord, stripVocative, titleCase, words } from "./text.ts";
+import { containsPhrase, stripVocative, titleCase, words } from "./text.ts";
 
 const Bi = z.object({ en: z.string().min(1), sw: z.string().min(1) });
 const RiddleSchema = z.object({
@@ -16,6 +16,8 @@ const RiddleSchema = z.object({
   answers: z.array(z.string().min(1)).min(1),
   reveal: Bi,
   hint: Bi,
+  /** The riddle's answer is Kobe himself: "Kobe!", "Ni wewe" or "It's you!" win it. */
+  aboutKobe: z.boolean().optional(),
 });
 export type Riddle = z.infer<typeof RiddleSchema>;
 
@@ -70,15 +72,49 @@ export type Verdict = "correct" | "wrong" | "hedged";
 // "smoke from the fire", "kiota cha ndege": two answers joined like this are one guess, not a list.
 const LINKS = new Set(["from", "of", "in", "on", "with", "by", "made", "under", "inside", "ya", "wa", "la", "cha", "za", "kwa", "kutoka", "ndani"]);
 
+// Ways of speaking to Kobe. Dropped before judging, so "Hmm, Kobe, is it an egg?" is one guess about an egg.
+const ADDRESS = new Set(["kobe", "babu", "grandpa", "grandfather", "mzee"]);
+
+// For the riddle about Kobe himself: "Kobe!", "Ni wewe", "It's you, Babu Kobe", "You!".
+const POINTS_AT_KOBE = new Set(["you", "u", "yourself", "wewe", "kobe"]);
+const PLAIN = new Set([
+  "it", "its", "is", "s", "ni", "a", "an", "the", "that", "thats", "must", "be", "are", "re", "my", "old",
+  "i", "think", "guess", "maybe", "labda", "nadhani", "oh", "ah", "aha", "eh", "yes", "yeah", "ndiyo", "ndio", "jibu", "answer",
+  "babu", "grandpa", "grandfather", "mzee", "mimi",
+]);
+
+/** The words of a guess, with tag questions and "isn't it" turned into a plain guess. */
+function guessWords(utterance: string): string[] {
+  const t = utterance
+    .trim()
+    // "Is it an egg or not?", "Ni yai au sio?": one guess with a tag on the end.
+    .replace(/[\s,]*\b(?:or not|au sio|au siyo|ama sio|ama siyo|au la|ama la)\W*$/i, "")
+    // "Ni yai, sio?", "It's an egg, right?"
+    .replace(/,\s*(?:sio|siyo|sivyo|right|no|eh|huh|ama)\s*\?*\s*$/i, "")
+    .replace(/\s+(?:sio|siyo|sivyo|right|eh|huh)\s*\?+\s*$/i, "");
+  return words(t)
+    .join(" ")
+    // "isn't it an egg?" is still a guess, not a negation; so is "si ni yai?" (isn't it an egg?).
+    .replace(/\b(isnt it|isn t it|is it not|aint it)\b/g, "is it")
+    .replace(/\b(je )?si ni\b/g, "ni")
+    .split(" ")
+    .filter(Boolean);
+}
+
+/** "Kobe!", "Ni kobe", "It's you, Babu Kobe", "You!": the caller points at Kobe and says nothing else. */
+const pointsAtKobe = (ws: string[]) => ws.some((w) => POINTS_AT_KOBE.has(w)) && ws.every((w) => POINTS_AT_KOBE.has(w) || PLAIN.has(w));
+
 /**
- * Judges a guess in code. One plain answer wins. A guess that lists several
+ * Judges a guess in code. One plain answer wins, even hedged as a question
+ * ("Ni yai, sio?", "Hmm, Kobe, is it an egg?"). A guess that lists several
  * candidates ("egg shadow road drum..."), offers alternatives ("egg or stone")
  * or negates ("it's not the rain") is "hedged": the caller is asked for one
  * answer and loses no try.
  */
 export function judgeGuess(r: Riddle, utterance: string): Verdict {
-  // "isn't it an egg?" is still a guess, not a negation.
-  const said = words(stripVocative(utterance)).join(" ").replace(/\b(isnt it|isn t it|is it not)\b/g, "is it").split(" ").filter(Boolean);
+  const all = guessWords(utterance);
+  if (r.aboutKobe && pointsAtKobe(all)) return "correct";
+  const said = all.filter((w) => !ADDRESS.has(w));
   if (!said.length) return "wrong";
   const at = answerAt(r, said);
   // Which riddles in the bank does this utterance answer, and where?
@@ -107,32 +143,61 @@ export const KENYAN_TOWNS = [
   "Kilifi", "Kisii", "Muranga", "Nyahururu", "Kabarnet", "Iten", "Maralal", "Moyale", "Watamu", "Kapsabet",
 ] as const;
 
-const NOT_A_TOWN = new Set(["no", "none", "nothing", "sijui", "dunno", "idk", "yes", "ndio", "ndiyo", "hapana", "okay", "ok"]);
 const RUDE = /\b(stupid|idiot|shit|fuck|damn|sex|kill|poop|poo|mjinga|kuma|matako)\b/i;
 // A town is kept in memory and shown on the page, so a child's school, church,
 // hospital, estate or street must never be stored as one.
 const NOT_A_PLACE_TO_KEEP =
   /\b(school|schools|academy|primary|secondary|high|college|university|kindergarten|nursery|shule|chuo|church|kanisa|mosque|msikiti|hospital|hospitali|clinic|estate|street|road|avenue|lane|drive|close|crescent|court|apartments?|flats?|plaza|mall|house|home|nyumbani|plot|stage|centre|center)\b/i;
 
+// Politeness, hesitation and the ritual words around a town: "Okay, I give you Kisumu, please!"
+const AROUND_A_TOWN =
+  /\b(please|tafadhali|pls|thank you|thanks|asante( sana)?|sawa|haya|okay|ok|alright|all right|well|so|basi|then|um+|uh+|hm+|er+|eh+|ah+|oh+|yes|yeah|ndiyo|ndio|fine|i think|i guess|maybe|labda|nadhani|let me see|ngoja|wait|sorry|pole|i('ll| will)?\s+give\s+(you|u)|i\s+give|here('s| is)|you can have|take|chukua|nakupa|nitakupa|ninakupa|nakuachia|nakupea|my town is|the town is|i choose|nachagua|it('s| is)|its|ni)\b/gi;
+
+// Words that are never a town name: "I don't know", "no idea", "sijui", "you choose", "another riddle".
+const NOT_TOWN_WORDS = new Set(
+  (
+    "i me my mine you your yours we us our he she they them it its is are was were be been am a an the and or but not no nope yes yeah " +
+    "of to in on at for from with by about this that these those here there what which who whom whose why how when where " +
+    "do does did dont don doesnt didnt cant can could will would wont want wanna t s ll ve re m im ill ive youre " +
+    "know knew idea think sure maybe perhaps give gave given giving gimme up take have has had any anything anywhere whatever " +
+    "nothing none nobody one some something somewhere every all town towns place places riddle riddles story stories hint clue answer " +
+    "again repeat please thanks thank okay ok sorry wait so then well like just really very good bad fine now later choose pick guess " +
+    "tell say said call let lets go more another other same big biggest small best whole world country own home surrender pass " +
+    "kitendawili vitendawili tega pakawa paukwa hadithi mji miji jibu dokezo sijui sina hakuna nini gani wapi nani ndiyo ndio hapana " +
+    "sawa haya basi tafadhali asante labda sitaki mimi wewe yeye sisi yangu wangu yako wako kwa na ya wa la za cha nimeshindwa " +
+    "nashindwa siwezi ngoja chagua yoyote wowote mmoja moja kubwa ndogo nakupa nipe si sio siyo kweli je tu pia hiyo hii huo ule kitu chochote nchi dunia"
+  ).split(" "),
+);
+
+// The answers to Kobe's riddles are never towns: "egg" after "Nipe mji!" is a late guess, not a town.
+const ANSWER_WORDS = new Set(RIDDLES.flatMap((r) => r.answers.flatMap((a) => words(a))).filter((w) => !FILLER.has(w) && w !== "of"));
+
+const KNOWN_TOWN_WORDS = KENYAN_TOWNS.map((t) => ({ town: t, words: words(t) }));
+
 /**
- * Turns "I give you Kisumu!" / "Nakupa mji wa Kisumu" into "Kisumu".
- * Returns null when nothing usable (or something unkind) is left.
+ * Turns "I give you Kisumu!" / "Nakupa mji wa Kisumu" / "Kisumu please" into
+ * "Kisumu". A town Kobe knows wins wherever it is said; otherwise one to three
+ * words that are left once the ritual, politeness and filler are gone, if
+ * none of them is an everyday word or a riddle answer ("I give you Kapenguria"
+ * keeps "Kapenguria"). Returns null for non-answers ("I don't know", "egg"),
+ * private places and unkind words.
  */
 export function cleanTown(raw: string): string | null {
-  let s = stripVocative(raw)
-    .replace(/\b(okay|ok|sawa|haya|well|um+|uh+|hmm+)\b[,!.]?/gi, " ")
-    .replace(/\b(i('ll| will)?\s+give\s+(you|u)|i\s+give|here('s| is)|take|nakupa|nitakupa|ninakupa|nakuachia)\b/gi, " ")
-    .replace(/\b(the\s+)?(town|city|village)\s+(of\s+)?|\bmji\s+(wa\s+)?|\bkijiji\s+(cha\s+)?/gi, " ")
-    .replace(/[^\p{L}\s'-]/gu, " ")
-    .replace(/\s+/g, " ")
-    .trim();
-  if (!s || RUDE.test(s) || NOT_A_PLACE_TO_KEEP.test(s) || /\d/.test(raw)) return null;
-  const parts = s.split(" ").filter(Boolean);
-  if (parts.length > 3 || s.length > 30 || s.length < 2) return null;
-  if (parts.length === 1 && NOT_A_TOWN.has(normalize(s))) return null;
-  const n = normalize(s);
-  const known = KENYAN_TOWNS.find((t) => normalize(t) === n || (n.length >= 5 && sameWord(normalize(t), n)));
-  return known ?? titleCase(s.toLowerCase());
+  if (!raw.trim() || RUDE.test(raw) || NOT_A_PLACE_TO_KEEP.test(raw) || /\d/.test(raw)) return null;
+  const all = words(raw);
+  const known = KNOWN_TOWN_WORDS.find((t) => containsPhrase(all, t.words));
+  if (known) return known.town;
+  const rest = words(
+    stripVocative(raw)
+      .replace(AROUND_A_TOWN, " ")
+      .replace(/\b(the\s+)?(town|city|village)\s+(of\s+)?|\bmji\s+(wa\s+)?|\bkijiji\s+(cha\s+)?/gi, " ")
+      .replace(/\s+(town|mji)\W*$/i, " "),
+  ).filter((w) => !ADDRESS.has(w));
+  if (!rest.length || rest.length > 3) return null;
+  const s = rest.join(" ");
+  if (s.length < 2 || s.length > 30) return null;
+  if (rest.some((w) => NOT_TOWN_WORDS.has(w) || ANSWER_WORDS.has(w))) return null;
+  return titleCase(s);
 }
 
 /** A town for Kobe to hand over when a caller stumps him. */

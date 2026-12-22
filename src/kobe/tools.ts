@@ -5,6 +5,7 @@
 
 import { z } from "zod";
 import { cleanTown, judgeGuess, pickRiddle, riddle, townToGive } from "../game/riddles.ts";
+import { normalize } from "../game/text.ts";
 import { CHAPTERS, applyChoice, chapterIndexFor, chapterSpeech, markTold, renderChapter, renderChoice, restartStory, storyFinished } from "../game/story.ts";
 import { describeWhen, localTimeToInstant, zonedParts } from "../game/when.ts";
 import { addNote, memoryBrief } from "./memory.ts";
@@ -40,7 +41,7 @@ const S = {
     })
     .strict(),
   get_caller_memory: z.object({}).strict(),
-  start_riddle: z.object({}).strict(),
+  start_riddle: z.object({ repeat: z.boolean().optional().describe("True only when the caller asked to hear the open riddle again.") }).strict(),
   check_riddle_answer: z.object({ answer: z.string().max(300).describe("The caller's guess, in their exact words.") }).strict(),
   record_town: z
     .object({
@@ -72,8 +73,8 @@ export type ToolName = keyof typeof S;
 const DESCRIPTIONS: Record<ToolName, string> = {
   remember_caller: "Save the caller's first name and/or the one personal detail they volunteered. Never use it for surnames, schools, addresses, ages or phone numbers.",
   get_caller_memory: "Read everything you remember about this caller (it is also in <call_context> at the start of the call).",
-  start_riddle: "Pick a riddle this caller has never heard. Call it after they say 'Tega!'. It gives you the riddle and a hint, not the answer.",
-  check_riddle_answer: "Judge the caller's guess for the current riddle. Code decides; never judge yourself.",
+  start_riddle: "Pick a riddle this caller has never heard. Call it after they say 'Tega!'. It gives you the riddle and a hint, not the answer. While a riddle is open it starts no new one; it reads the open riddle again only with repeat true, when the caller asked to hear it again.",
+  check_riddle_answer: "Judge the caller's guess for the current riddle, or their giving up. Code decides; never judge yourself.",
   record_town: "Record a town handed over in a riddle duel (nakupa mji). For caller_gives_kobe it also reveals the riddle's answer.",
   continue_story: "Get the next chapter of the serial story, with the caller's name woven in and the choice at its end. Also tells you if a choice is still pending.",
   record_story_choice: "Record the caller's choice (1 or 2) at the end of the chapter just told. It changes later chapters.",
@@ -149,7 +150,7 @@ async function dispatch(name: ToolName, input: never, host: CallHost): Promise<T
     case "get_caller_memory":
       return ok("read memory", { remembered: memoryBrief(host.state.memory, { now: host.now(), tz: host.state.tz }) });
     case "start_riddle":
-      return startRiddle(host);
+      return startRiddle(host, input);
     case "check_riddle_answer":
       return checkRiddle(host, input);
     case "record_town":
@@ -201,12 +202,35 @@ async function rememberCaller(host: CallHost, input: z.infer<typeof S.remember_c
   return ok(`remembered ${Object.entries(saved).map(([k, v]) => `${k.replace("_", " ")} "${v}"`).join(", ")}`, { saved, ...(problems.length ? { note: problems.join(" ") } : {}) });
 }
 
-async function startRiddle(host: CallHost): Promise<ToolResult> {
+/** The caller gave up, or used all their tries: the riddle is lost and a town is owed (nipe mji). No more guesses count. */
+const owesTown = (s: CallHost["state"]) =>
+  Boolean(s.activeRiddle && (s.activeRiddle.tries >= MAX_TRIES || (s.lastRiddle?.outcome === "pending-town" && s.lastRiddle.id === s.activeRiddle.id)));
+
+const askTownAgain = (lang: "en" | "sw") =>
+  lang === "sw" ? "Hehehe! Hakuna kubahatisha tena kwa kitendawili hiki, mjukuu wangu. Nipe mji! Unanipa mji gani?" : "Hehehe! No more guesses for this riddle, mjukuu wangu. Nipe mji! Which town do you give me?";
+
+// "I give up", "I don't know", "sijui", "nimeshindwa": the caller gives the riddle up.
+const GIVE_UP = /\b(give up|giving up|i surrender|i don t know|i dont know|dont know|no idea|tell me the answer|what is the answer|whats the answer|you win|sijui|nimeshindwa|nashindwa|siwezi|umeshinda|nakupa mji)\b/;
+
+async function startRiddle(host: CallHost, input: z.infer<typeof S.start_riddle>): Promise<ToolResult> {
   const s = host.state;
   if (s.activeRiddle) {
     const r = riddle(s.activeRiddle.id);
-    const speak = riddleSpeech(r.sw, r.en, s.lang);
-    return { ...ok("riddle still open", { riddle_sw: r.sw, riddle_en: r.en, read_aloud: speak, say: "The riddle was just read aloud again in your voice. Say nothing more; wait for their guess." }), speak };
+    // A lost riddle is not read again: the caller owes Kobe a town first.
+    if (owesTown(s)) {
+      const speak = askTownAgain(s.lang);
+      return { ...ok("a town is still owed", { riddle_open: true, owes_town: true, read_aloud: speak, say: "You just asked for the town again in your voice. Wait for it, then call record_town." }), speak };
+    }
+    // Read again only when the caller asked to hear it; otherwise remind, without a new riddle.
+    if (input.repeat) {
+      const speak = riddleSpeech(r.sw, r.en, s.lang);
+      return { ...ok("read the open riddle again", { riddle_sw: r.sw, riddle_en: r.en, read_aloud: speak, say: "The riddle was just read aloud again in your voice. Say nothing more; wait for their guess." }), speak };
+    }
+    return ok("a riddle is already open", {
+      riddle_open: true,
+      tries_left: Math.max(0, MAX_TRIES - s.activeRiddle.tries),
+      say: "A riddle is already open and was read aloud earlier. In one short sentence, ask for their guess, offer a hint, or remind them they can give you a town if they are stuck. Call start_riddle with repeat true only if they asked to hear it again.",
+    });
   }
   const r = pickRiddle(s.memory.riddles.asked);
   if (!r) return fail("no riddles left", "You have asked this caller every riddle you know. Laugh about it, and offer the story, or ask them to test you with a riddle of theirs.");
@@ -234,7 +258,6 @@ async function checkRiddle(host: CallHost, input: z.infer<typeof S.check_riddle_
   const s = host.state;
   if (!s.activeRiddle) return fail("no riddle open", "No riddle is waiting for an answer. Offer a new one with Kitendawili!");
   const r = riddle(s.activeRiddle.id);
-  const verdict = judgeGuess(r, input.answer);
   const sw = s.lang === "sw";
   const name = s.forgotten ? undefined : s.memory.name;
   // The verdict is decided by code and read out at once in Kobe's voice, so the
@@ -243,6 +266,16 @@ async function checkRiddle(host: CallHost, input: z.infer<typeof S.check_riddle_
     ...ok(summary, { ...data, read_aloud: speak, say: "Your verdict was just read aloud in your voice. Say nothing more now; wait for the caller." }),
     speak,
   });
+  // Three tries used, or given up: the riddle is lost. A late guess, even the right one, does not count.
+  if (owesTown(s)) {
+    return said(askTownAgain(s.lang), `"${input.answer}" came after the riddle was lost; a town is owed`, { correct: false, tries_left: 0, owes_town: true, next: "When they name a town, call record_town." });
+  }
+  const verdict = judgeGuess(r, input.answer);
+  if (verdict === "wrong" && GIVE_UP.test(normalize(input.answer))) {
+    s.lastRiddle = { id: r.id, outcome: "pending-town" };
+    const speak = sw ? "Hehehe! Basi unajua sheria, mjukuu wangu. Nipe mji! Unanipa mji gani?" : "Hehehe! Then you know the rule, mjukuu wangu. Nipe mji! Which town do you give me?";
+    return said(speak, `"${input.answer}": gave up`, { correct: false, gave_up: true, tries_left: 0, next: "When they name a town, call record_town." });
+  }
   if (verdict === "hedged") {
     // Listing many answers, "this or that", or "not the rain": no try is used up.
     return said(sw ? "Hehehe! Jibu moja tu kwa wakati mmoja, mwerevu. Unachagua lipi?" : "Hehehe! One guess at a time, clever one. Which one do you choose?", `"${input.answer}" is not one clear guess`, {

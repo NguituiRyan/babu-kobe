@@ -65,4 +65,5 @@ export function stripVocative(text: string): string {
     .trim();
 }
 
-export const titleCase = (s: string) => s.replace(/\b([a-z])/g, (m) => m.toUpperCase());
+/** "eldama ravine" → "Eldama Ravine". Only the first letter of each word, so "don't" never becomes "Don'T". */
+export const titleCase = (s: string) => s.replace(/(^|[\s-])(\p{Ll})/gu, (_, before: string, c: string) => before + c.toUpperCase());

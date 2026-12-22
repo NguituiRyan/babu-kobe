@@ -67,6 +67,7 @@ export function nudgeLine(s: CallState): string {
   const head = sw ? "Mjukuu? Bado uko hapo? Moto bado una joto..." : "Mjukuu? Are you still there? The fire is still warm...";
   let ask: string;
   if (s.memory.story.awaitingChoice) ask = sw ? "Tupite njia ipi: moja, au mbili?" : "Which way shall we go: one, or two?";
+  else if (s.lastRiddle?.outcome === "pending-town") ask = sw ? "Nipe mji! Unanipa mji gani?" : "Nipe mji! Which town do you give me?";
   else if (s.activeRiddle) ask = sw ? "Unataka dokezo, au utanipa mji?" : "Do you want a hint, or will you give me a town?";
   else ask = sw ? "Nikupe kitendawili, au hadithi?" : "Shall I give you a riddle, or a story?";
   return `${head} ${ask}`;

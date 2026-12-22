@@ -252,8 +252,16 @@ export class OfflineBrain {
     const askedTown = /nipe mji|give me a town|which town/.test(lastN);
     if (askedTown && (s.activeRiddle || s.lastRiddle?.outcome === "pending-town")) {
       const r = await run("record_town", { direction: "caller_gives_kobe", town: speech });
-      if (!r.ok || !r.speak) return t("Which town do you give me? Say a town, like Kisumu or Mombasa. Nipe mji!", "Unanipa mji gani? Sema mji, kama Kisumu au Mombasa. Nipe mji!");
-      return r.speak;
+      if (r.ok && r.speak) return r.speak;
+      // "Tell me a story instead": the town can wait for another day.
+      if (has(R.story, n) && !has(R.riddle, n)) {
+        s.activeRiddle = null;
+        s.lastRiddle = null;
+        return this.openStory(host, run);
+      }
+      // No town in what they said: ask again, kindly.
+      if (has(R.giveUp, n)) return t("Any town at all will do, mjukuu wangu, even a small one. Kisumu? Mombasa? Which town do you give me?", "Mji wowote unafaa, mjukuu wangu, hata mdogo. Kisumu? Mombasa? Unanipa mji gani?");
+      return t("Hehehe, that does not sound like a town, mjukuu wangu. Which town do you give me? Say one, like Kisumu or Mombasa.", "Hehehe, hilo si jina la mji, mjukuu wangu. Unanipa mji gani? Sema mmoja, kama Kisumu au Mombasa.");
     }
     if (s.activeRiddle) {
       // "Tell me a story instead": the riddle waits for another day.

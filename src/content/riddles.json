@@ -384,6 +384,7 @@
     {
       "id": "tortoise",
       "traditional": false,
+      "aboutKobe": true,
       "sw": "Nyumba yangu naibeba mgongoni, kila ninapokwenda.",
       "en": "I carry my house on my back, wherever I go.",
       "answers": [
