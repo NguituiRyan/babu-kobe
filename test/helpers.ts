@@ -4,9 +4,10 @@
 import { randomUUID } from "node:crypto";
 import WebSocket from "ws";
 import { createApp, type AppDeps, type KobeApp } from "../src/app.ts";
+import type { CallHost, CallState } from "../src/kobe/call.ts";
 import type { ContentBlock, Llm, LlmRequest, LlmResult, LlmStream, MessageParam } from "../src/agent/llm.ts";
 import { MemoryStore } from "../src/store/json.ts";
-import type { Store } from "../src/store/types.ts";
+import { newMemory, type CallbackJob, type Lang, type Store } from "../src/store/types.ts";
 
 export const newVisitor = () => randomUUID().replace(/-/g, "");
 
@@ -155,6 +156,47 @@ export class SimCall {
     // Let the server finish its close handler.
     await new Promise((r) => setTimeout(r, 30));
   }
+}
+
+// ---------------------------------------------------------------- a call for tool tests
+
+/** A stand-in for a live call, for running Kobe's tools directly. Callbacks it schedules are collected in `jobs`. */
+export function toolHost(opts: { lang?: Lang; tz?: string; now?: Date; callbackRoute?: string | null } = {}): CallHost & { jobs: { dueAt: Date; promise: string }[] } {
+  const now = opts.now ?? new Date("2026-12-21T15:00:00Z");
+  const lang = opts.lang ?? "en";
+  const state: CallState = {
+    callId: "test",
+    channel: "sim",
+    memory: newMemory("visitor:tools", now, lang),
+    lang,
+    tz: opts.tz ?? "Africa/Nairobi",
+    callbackRoute: opts.callbackRoute ?? null,
+    answeringCallback: null,
+    activeRiddle: null,
+    lastRiddle: null,
+    storyOpened: false,
+    forgotten: false,
+    endRequested: null,
+    lastTool: null,
+    lastResult: null,
+    startedAt: Date.now(),
+  };
+  const jobs: { dueAt: Date; promise: string }[] = [];
+  return {
+    state,
+    jobs,
+    store: new MemoryStore(),
+    now: () => now,
+    saveMemory: async () => {},
+    setLanguage: (l) => void (state.lang = l),
+    scheduleCallback: async (input) => {
+      jobs.push(input);
+      return { id: `cb_${jobs.length}`, memoryKey: state.memory.key, route: state.callbackRoute ?? "", dueAt: input.dueAt.toISOString(), promise: input.promise, lang: state.lang, status: "scheduled", source: "kobe", createdAt: now.toISOString(), updatedAt: now.toISOString() } satisfies CallbackJob;
+    },
+    cancelCallback: async () => 0,
+    forgetCaller: async () => {},
+    requestEnd: () => {},
+  };
 }
 
 // ---------------------------------------------------------------- fake Claude

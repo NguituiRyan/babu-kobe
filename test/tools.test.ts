@@ -5,44 +5,12 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { riddle } from "../src/game/riddles.ts";
-import type { CallHost, CallState } from "../src/kobe/call.ts";
+import type { CallHost } from "../src/kobe/call.ts";
 import { MAX_TRIES, runTool } from "../src/kobe/tools.ts";
-import { MemoryStore } from "../src/store/json.ts";
-import { newMemory, type Lang } from "../src/store/types.ts";
+import type { Lang } from "../src/store/types.ts";
+import { toolHost } from "./helpers.ts";
 
-function fakeHost(lang: Lang = "en"): CallHost {
-  const now = new Date("2026-12-21T15:00:00Z");
-  const state: CallState = {
-    callId: "test",
-    channel: "sim",
-    memory: newMemory("visitor:tools", now, lang),
-    lang,
-    tz: "Africa/Nairobi",
-    callbackRoute: null,
-    answeringCallback: null,
-    activeRiddle: null,
-    lastRiddle: null,
-    storyOpened: false,
-    forgotten: false,
-    endRequested: null,
-    lastTool: null,
-    lastResult: null,
-    startedAt: Date.now(),
-  };
-  return {
-    state,
-    store: new MemoryStore(),
-    now: () => now,
-    saveMemory: async () => {},
-    setLanguage: (l) => void (state.lang = l),
-    scheduleCallback: async () => {
-      throw new Error("no callbacks here");
-    },
-    cancelCallback: async () => 0,
-    forgetCaller: async () => {},
-    requestEnd: () => {},
-  };
-}
+const fakeHost = (lang: Lang = "en") => toolHost({ lang });
 
 /** Opens a riddle and returns its id and right answer. */
 async function openRiddle(host: CallHost) {

@@ -78,6 +78,7 @@ const R = {
 
 const pakawa = (n: string) => /pa ?ka ?[wu]a|packawa|pakaua|pakava/.test(n.replace(/\s+/g, " ")) || n.replace(/\s/g, "").includes("pakawa");
 
+const HOURS = ["one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve"];
 const NUM: Record<string, number> = { one: 1, two: 2, three: 3, four: 4, five: 5, ten: 10, fifteen: 15, twenty: 20, moja: 1, mbili: 2, tatu: 3, nne: 4, tano: 5, kumi: 10 };
 
 /** "in 2 minutes", "tomorrow at 7", "dakika tano" → a schedule_callback input. */
@@ -88,9 +89,9 @@ export function parseCallbackRequest(n: string): { minutes_from_now?: number; da
     const v = /^\d+$/.test(raw) ? Number(raw) : (NUM[raw] ?? 2);
     return { minutes_from_now: Math.min(Math.max(v, 1), 10080) };
   }
-  const at = /\bat (\d{1,2})(?: (\d{2}))?\s*(am|pm|in the morning|in the evening|at night|tonight)?\b/.exec(n);
+  const at = /\bat (\d{1,2}|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve)(?: (\d{2}))?\s*(am|pm|in the morning|in the evening|at night|tonight)?\b/.exec(n);
   if (at) {
-    let h = Number(at[1]);
+    let h = /^\d+$/.test(at[1]!) ? Number(at[1]) : HOURS.indexOf(at[1]!) + 1;
     const part = at[3] ?? "";
     if ((part === "pm" || part.includes("evening") || part.includes("night")) && h < 12) h += 12;
     if (!part && h >= 1 && h <= 8) h += 12; // "at 7" from a child means the evening

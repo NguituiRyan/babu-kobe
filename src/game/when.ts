@@ -14,8 +14,36 @@ export function validTz(tz: string | undefined): string | undefined {
   }
 }
 
-/** A sensible guess from a phone number's country code. */
+// US and Canadian area codes outside Eastern time. Any +1 number not listed is taken as Eastern.
+const NANP_ZONES: [string, string][] = [
+  [
+    "America/Los_Angeles",
+    "209 213 279 310 323 341 350 369 408 415 424 442 510 530 559 562 619 626 628 650 657 661 669 707 714 747 760 805 818 820 831 840 858 909 916 925 949 951 " +
+      "206 253 360 425 509 564 458 503 541 971 702 725 775",
+  ],
+  ["America/Vancouver", "236 250 257 604 672 778"],
+  ["America/Denver", "303 719 720 970 983 385 435 801 505 575 406 307 208 986 915"],
+  ["America/Phoenix", "480 520 602 623 928"],
+  ["America/Edmonton", "368 403 587 780 825"],
+  [
+    "America/Chicago",
+    "210 214 254 281 325 346 361 409 430 432 469 512 682 713 726 737 806 817 830 832 903 936 940 945 956 972 979 " +
+      "217 224 309 312 331 447 464 618 630 708 773 779 815 847 872 218 320 507 612 651 763 952 262 274 414 534 608 715 920 " +
+      "314 417 557 573 636 660 816 975 319 515 563 641 712 316 620 785 913 308 402 531 405 539 572 580 918 327 479 501 870 " +
+      "225 318 337 504 985 228 601 662 769 205 251 256 334 659 938 615 629 731 901 931 701 605",
+  ],
+  ["America/Winnipeg", "204 431 584"],
+  ["America/Regina", "306 474 639"],
+  ["America/Halifax", "902 782 506"],
+  ["America/St_Johns", "709"],
+  ["America/Anchorage", "907"],
+  ["Pacific/Honolulu", "808"],
+];
+const AREA_CODE_TZ = new Map(NANP_ZONES.flatMap(([tz, codes]) => codes.split(" ").map((c) => [c, tz] as const)));
+
+/** A sensible guess from a phone number: the country code, and for +1 numbers the area code. */
 export function tzForPhone(e164: string): string {
+  if (/^\+1\d{10}$/.test(e164)) return AREA_CODE_TZ.get(e164.slice(2, 5)) ?? "America/New_York";
   const table: [string, string][] = [
     ["+254", "Africa/Nairobi"], ["+255", "Africa/Dar_es_Salaam"], ["+256", "Africa/Kampala"], ["+250", "Africa/Kigali"],
     ["+44", "Europe/London"], ["+1", "America/New_York"], ["+27", "Africa/Johannesburg"], ["+234", "Africa/Lagos"],

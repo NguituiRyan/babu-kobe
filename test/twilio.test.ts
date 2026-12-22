@@ -8,6 +8,7 @@ import { after, before, describe, it } from "node:test";
 import twilio from "twilio";
 import WebSocket from "ws";
 import { config } from "../src/config.ts";
+import { describeWhen, localTimeToInstant } from "../src/game/when.ts";
 import { SimCall, newVisitor, startKobe, type Harness } from "./helpers.ts";
 
 const TOKEN = "test_auth_token_not_real";
@@ -131,6 +132,20 @@ describe("Twilio webhooks and the relay socket", () => {
     const phone = await phoneCall("+254700000003");
     assert.doesNotMatch(phone.greeting, /Baraka/);
     await phone.hangUp();
+  });
+
+  it("a Californian caller is scheduled and confirmed in Pacific time, not New York time", async () => {
+    const from = "+14155550123";
+    const c = await phoneCall(from);
+    assert.equal(c.params.tz, "America/Los_Angeles");
+    const now = new Date();
+    const reply = await c.say("Please call me tomorrow at seven");
+    const [job] = await k.store.jobsFor(`phone:${from}`);
+    assert.ok(job, "a callback was scheduled");
+    const due = localTimeToInstant(now, "America/Los_Angeles", "tomorrow", "19:00")!;
+    assert.equal(job.dueAt, due.toISOString());
+    assert.match(reply, new RegExp(describeWhen(due, now, "America/Los_Angeles", "en")));
+    await c.hangUp();
   });
 
   it("a made-up browser identity is turned away", async () => {
