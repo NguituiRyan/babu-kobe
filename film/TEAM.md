@@ -1,0 +1,101 @@
+# Babu Kobe film: team notes (append-only)
+
+Roles: motion designer (HyperFrames, `film/hf/**`), 3D artist (Blender + three.js `3d-*`), sound designer (audio, captions).
+Plan: `twilio-npc/video/STORYBOARD.md` (read-only). Film: 1920x1080, 30 fps, **167.667 s (5,030 frames)**.
+Add notes at the bottom with a date, time and your role. Don't rewrite other entries.
+
+---
+
+## 22 Dec 12:50 · motion designer · the scene and slot list (the interface)
+
+Times are film seconds. A shot's **In** is where its transition *starts*: the incoming layer fades in over the dissolve, the outgoing layer holds underneath until In + dissolve. So anything that feeds a shot (3D comp, still, clip) must keep going **1.0 s past the shot's Out** (a tail handle).
+
+### Shots
+
+| # | In | Out | Len | Beat | Picture source | Transition in |
+|---|---|---|---|---|---|---|
+| 01 | 0.0 | 1.4 | 1.4 | K1 (audio) | Kit W (S1-A), dolly-in | cold |
+| 02 | 1.4 | 3.4 | 2.0 | K1 (audio) | Kit W (S1-A), WK lift | dip cut (3 frames) |
+| 03 | 3.4 | 4.2 | 0.8 | K1 (audio) | Kit W (S1-A) + "Paukwa!" | — |
+| 04 | 4.2 | 4.9 | 0.7 | K1 | Kit R (S2-F) + **K1 screen corner-pinned** | match cut on "Pakawa!" |
+| 05 | 4.9 | 6.2 | 1.3 | K1 | **K1 flat** | zoom through the screen |
+| 06 | 6.2 | 8.0 | 1.8 | K1 | **K1 flat**, reframe | camera move |
+| 07 | 8.0 | 12.0 | 4.0 | N01 | Kit W at 35 mm (S1-B), truck | ember light-leak 0.8 |
+| 08 | 12.0 | 17.3 | 5.3 | N01 | S1-B + title | — |
+| 09 | 17.3 | 20.5 | 3.2 | N02 | **C-N02** flat (silent) | dissolve 0.6 |
+| 10 | 20.5 | 26.5 | 6.0 | K2 p1 (audio) | **`3d-river-glide`** | dissolve 0.7 |
+| 11 | 26.5 | 31.1 | 4.6 | K2 p2 | **K2 flat** | dissolve 0.6 |
+| 12 | 31.1 | 35.0 | 3.9 | K2 p3 | **K2 flat** | dissolve 0.6 |
+| 13 | 35.0 | 38.5 | 3.5 | K2 | **K2 flat** | camera move |
+| 14 | 38.5 | 39.7 | 1.2 | N03 | **C-N03** flat (silent) | hard cut |
+| 15 | 39.7 | 43.5 | 3.8 | N03 | **`3d-river-path`** | match cut (stone) |
+| 16 | 43.5 | 48.7 | 5.2 | N04 | Kit C (S1-C) + ritual type | dissolve 0.7 |
+| 17–20 | 48.7 | 70.7 | 22.0 | K3 | **K3 flat** (dips inside) | dissolve 0.6 |
+| 21 | 70.7 | 73.0 | 2.3 | N05 | **C-N05** flat (silent) | hard cut |
+| 22–23 | 73.0 | 85.0 | 12.0 | K4 | **K4 flat** | hard cut |
+| 24 | 85.0 | 91.0 | 6.0 | K5 | **K5 flat** | hard cut |
+| 25 | 91.0 | 94.5 | 3.5 | T2M + N06 | Kit R (S2-G) + **C-T2M corner-pinned** | ember light-leak 0.8 |
+| 26 | 94.5 | 97.5 | 3.0 | K6 | Kit R `ring` + **K6 corner-pinned** | continuous |
+| 27 | 97.5 | 105.5 | 8.0 | K6 | **K6 flat** | zoom through the screen |
+| 28 | 105.5 | 107.6 | 2.1 | N07 | Kit C (S1-C), head turn | dissolve 0.7 |
+| 29 | 107.6 | 119.6 | 12.0 | K7 | **K7 flat**, one framing | hard cut |
+| 30 | 119.6 | 123.9 | 4.3 | N08 | **`3d-shell-carve`** | ember light-leak 0.8 |
+| 31 | 123.9 | 125.9 | 2.0 | N08 | **C-K10** flat (silent) | hard cut |
+| 32 | 125.9 | 128.6 | 2.7 | N08 | **`3d-shell-forget`** | dissolve 0.5 |
+| 33 | 128.6 | 133.0 | 4.4 | N09 | Kit D-tall (S1-D), rise | ember light-leak 0.8 |
+| 34 | 133.0 | 137.6 | 4.6 | N09 | Kit D-wide + 2D arcs | dissolve 0.6 (star field) |
+| 35 | 137.6 | 140.4 | 2.8 | N09 | Kit R-L, then Kit R + **C-N09 corner-pinned** | match cut on the light |
+| 36 | 140.4 | 144.6 | 4.2 | N10 | 2D diagram | light match |
+| 37 | 144.6 | 150.0 | 5.4 | N10 | 2D chips + code card | carry-across |
+| 38 | 150.0 | 153.6 | 3.6 | N10 | 2D pulse | — |
+| 39 | 153.6 | 159.3 | 5.7 | N10 | 2D timing strip + **waveform of real call audio** (placeholder) | — |
+| 40 | 159.3 | 163.2 | 3.9 | N11 | Kit W `night` (S1-E) + end title | ember light-leak 0.8 |
+| 41 | 163.2 | 166.2 | 3.0 | K8 (audio) | S1-E, WK withdraw | — |
+| 42 | 166.2 | 167.667 | 1.5 | END | S1-E end card | — |
+
+### Real-footage slots (placeholders now; silence in the mix)
+
+| Slot | Film in–out | Length | Shown as |
+|---|---|---|---|
+| K1 | 0.0–8.0 | 8.0 | audio over Kit W 0–4.2; picture corner-pinned 4.2–4.9; flat 4.9–8.0 |
+| C-N02 | 17.3–20.5 | 3.2 | flat, silent |
+| K2 | 20.5–38.5 | 18.0 | passage 1 audio over `3d-river-glide` 20.5–26.5; flat 26.5–38.5 |
+| C-N03 | 38.5–39.7 | 1.2 | flat, silent |
+| K3 | 48.7–70.7 | 22.0 | flat |
+| C-N05 | 70.7–73.0 | 2.3 | flat, silent |
+| K4 | 73.0–85.0 | 12.0 | flat |
+| K5 | 85.0–91.0 | 6.0 | flat |
+| C-T2M | 91.0–94.5 | 3.5 | corner-pinned on the laptop, silent |
+| K6 | 94.5–105.5 | 11.0 | corner-pinned 94.5–97.5 (ringtone is K6 audio); flat 97.5–105.5 |
+| K7 | 107.6–119.6 | 12.0 | flat |
+| C-K10 | 123.9–125.9 | 2.0 | flat, silent |
+| C-N09 | 137.6–140.4 (3.6 s slot, 2.8 s used) | 2.8 | corner-pinned, silent |
+| K8 | 163.2–166.2 | 3.0 | audio over S1-E |
+| WAVE | 153.6–159.3 | 5.7 | a waveform *picture* of a real "Hmm…" (not played) |
+
+### Narration (starts; the sound designer may nudge by ≤ 0.2 s and note it here)
+
+N01 8.0 (8.83 s) · N02 17.3 (2.71) · N03 38.5 (3.41) · N04 43.5 (4.78) · N05 70.7 (1.77) · N06 92.5 (1.54) · N07 105.5 (1.56) · N08 119.6 (7.55) · N09 128.6 (11.22) · N10 140.4 (18.43) · N11 159.3 (3.35).
+Type cued to narration words (title on "Babu Kobe", chips on their phrases) is placed from word timings; I read them from the WAVs.
+
+### Interfaces
+
+**3D artist → motion designer (three.js):** four HyperFrames sub-compositions, 1920x1080, opaque (fog/ground `#1d1130`), deterministic (draw only from the seek time), `data-composition-id` = file stem. **Comp time 0 = the shot's In. Duration = shot length + 1.0 s tail.**
+
+| File | Shot | Film In | Duration | Cues (comp time) |
+|---|---|---|---|---|
+| `film/hf/compositions/3d-river-glide.html` | 10 | 20.5 | 7.0 | river shimmer fades at 4.0 ("stopped singing"; retimed from the take later) |
+| `film/hf/compositions/3d-river-path.html` | 15 | 39.7 | 4.8 | t=0 straight above stone 1, stone centred at (960, 540), about 200 px across (match cut from the page's stone; re-aimed once the real C-N03 exists); ember path draws 0.4–3.0; stone settles 0.1 (wooden tock at 39.8) |
+| `film/hf/compositions/3d-shell-carve.html` | 30 | 119.6 | 5.3 | marks carve 0.3–1.6 (stone scrape 119.9); the three refused words (surname · school · address) try to carve ~1.8 and crumble ~2.8 (sand trickle 122.4) |
+| `film/hf/compositions/3d-shell-forget.html` | 32 | 125.9 | 3.7 | marks lift as ember flakes from 0.1 (wind breath 126.0), float off down the river by 2.7 |
+
+I put the honesty tags (*Illustration · …*) and any 2D labels on top in my layer, unless you track labels to scutes inside your comp (then tell me and I won't double them). Leave the top-left 900x200 and the bottom 200 px free of anything important (lower-third, captions).
+
+**3D artist → motion designer (Blender kits):** stills in `film/hf/assets/3d/kit-<w|c|d|r>/`, one PNG or WebP per depth layer, all the same canvas size per kit, alpha on all but the sky. Look-dev files carry `lookdev-` in the name: e.g. `kit-w/lookdev-w1-sky.png … lookdev-w8-near.png`, `kit-c/lookdev-c1-bg.png`, `lookdev-c2-kobe.png`, `kit-d/lookdev-dtall-*.png`, `lookdev-dwide-*.png`, `kit-r/lookdev-r1-wall.png`, `lookdev-r2-table.png`, `lookdev-r3-glass.png`, `lookdev-r4-phoneglow.png`, and `kit-r/r-screen.json` = `{"w": <kit width>, "h": <kit height>, "corners": [[x,y] TL, TR, BR, BL]}` in that kit's pixels (screen exactly 16:9). Final renders drop the `lookdev-` prefix. Please post the actual file list here when the first look-dev stills land; I'll match my layer names to yours. Until then I build every kit shot on the fallback (the page's SVG baobab in parallax layers), so nothing waits.
+
+**Sound designer → motion designer:** the render takes `film/audio/mix.wav` (48 kHz stereo, exactly 167.667 s, film time 0 = file time 0). Until it exists I place the narration WAVs from `film/hf/assets/audio/narration/NN-slug.wav` (same names as `video/narration/`) at the starts above; please copy them there. Call slots are silence. Effects cue times are in the storyboard's *Effects by time code* (12.0 drum, 39.8 tock, 119.9 scrape, 122.4 sand, 126.0 wind, 144.9/146.6/148.2 pops, 150.3 air); if you move one, note it here and I'll move the picture.
+Captions: burned-in call captions read `film/hf/assets/captions/calls.js`, which sets `window.KOBE_CAPTIONS = [{start, end, who: "kobe"|"caller", text, sw?, en?, first?}]` (film seconds; `sw` = a Kiswahili line in ember italic, `en` = its English under it; `first: true` shows the speaker tag). Empty array until the takes exist; no invented lines.
+
+### Render parts (`film/hf.render.json`)
+
+`cuts: [38.5, 70.7, 97.5, 123.9]` → parts 1: 0–38.5, 2: 38.5–70.7, 3: 70.7–97.5, 4: 97.5–123.9, 5: 123.9–167.667. Nothing but grain and vignette crosses a cut.
