@@ -9,8 +9,8 @@ import path from "node:path";
 import { after, describe, it } from "node:test";
 import { CallbackScheduler } from "../src/callbacks.ts";
 import { Bus } from "../src/events.ts";
-import { JsonFileStore } from "../src/store/json.ts";
-import type { CallbackJob } from "../src/store/types.ts";
+import { JsonFileStore, MemoryStore } from "../src/store/json.ts";
+import { newMemory, type CallbackJob } from "../src/store/types.ts";
 import type { Dialer } from "../src/telephony.ts";
 
 const dir = mkdtempSync(path.join(tmpdir(), "kobe-restart-"));
@@ -55,6 +55,21 @@ describe("callbacks across a restart", () => {
     assert.equal(await status("ringing"), "missed");
     scheduler.stop();
     await store.close();
+  });
+
+  it("the call a phone gets when a callback is due opens with Kobe's AI disclosure, in the caller's language", async () => {
+    const store = new MemoryStore();
+    const m = newMemory("phone:+254700000001", new Date("2026-12-20T18:00:00Z"), "sw");
+    m.name = "Amani";
+    m.calls = 1;
+    await store.saveMemory(m);
+    await store.saveJob({ ...job("phone", "2026-12-21T15:00:00.000Z"), memoryKey: m.key, route: "phone:+254700000001", lang: "sw" });
+    const greetings: string[] = [];
+    const scheduler = new CallbackScheduler({ store, bus: new Bus(), dialer: { ring: async (_j, g) => (greetings.push(g), { mode: "twilio", sid: "CA1" }) }, clock: () => new Date("2026-12-21T15:00:30Z") });
+    assert.equal(await scheduler.tick(), 1);
+    assert.match(greetings[0]!, /^Hodi hodi, Amani!/);
+    assert.match(greetings[0]!, /kompyuta hunipa sauti yangu/);
+    scheduler.stop();
   });
 
   it("start() recovers and ticks straight away, so nothing waits for the first interval", async () => {

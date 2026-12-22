@@ -128,6 +128,7 @@ export class CallbackScheduler {
   private async ring(job: CallbackJob) {
     await this.setStatus(job, "ringing");
     const memory = await this.d.store.getMemory(job.memoryKey);
+    // A callback greeting always says, in character, that a computer gives Kobe his voice.
     const greeting = memory ? greetingFor(memory, { returning: true, callback: job, lang: job.lang }) : greetingFor(null, { returning: false, callback: job, lang: job.lang });
     try {
       const r = await this.d.dialer.ring(job, greeting);

@@ -306,4 +306,29 @@ describe("greetings", () => {
     const job = { id: "cb", memoryKey: "k", route: "sim:x", dueAt: "", promise: "tell you the next chapter", lang: "en" as const, status: "ringing" as const, source: "kobe" as const, createdAt: "", updatedAt: "" };
     assert.match(greetingFor(null, { returning: false, callback: job }), /^Hodi hodi/);
   });
+
+  it("every call Kobe places himself says, briefly and in character, that a computer gives him his voice", () => {
+    const job = { id: "cb", memoryKey: "k", route: "phone:+254700000001", dueAt: "", promise: "tell you the next chapter", lang: "en" as const, status: "ringing" as const, source: "kobe" as const, createdAt: "", updatedAt: "" };
+    const m = newMemory("phone:+254700000001", new Date("2026-12-20T18:00:00Z"));
+    m.name = "Amani";
+    m.calls = 2;
+    m.townsWon.push("Kisumu", "Nakuru");
+    m.story.told = 1;
+    m.story.choices.path = "forest";
+    const outbound = [
+      greetingFor(m, { returning: true, callback: job }),
+      greetingFor(null, { returning: false, callback: job }),
+      greetingFor(m, { returning: true, outbound: true }),
+      greetingFor({ ...m, name: undefined }, { returning: true, outbound: true }),
+      greetingFor(null, { returning: false, outbound: true }),
+    ];
+    for (const g of outbound) {
+      assert.match(g, /a computer gives me my voice/, g);
+      assert.match(g, /^Hodi hodi/, g);
+      assert.ok(g.split(/\s+/).length <= 40, `short: ${g}`);
+    }
+    for (const g of [greetingFor(m, { returning: true, callback: { ...job, lang: "sw" }, lang: "sw" }), greetingFor(m, { returning: true, outbound: true, lang: "sw" }), greetingFor(null, { returning: false, outbound: true, lang: "sw" })]) {
+      assert.match(g, /kompyuta hunipa sauti yangu/, g);
+    }
+  });
 });

@@ -231,7 +231,8 @@ export function createApp(deps: AppDeps): KobeApp {
     try {
       const sid = await placeTwilioCall({
         to: number,
-        greeting: greetingFor(memory, { returning: Boolean(memory && memory.calls > 0), lang }),
+        // Kobe is placing this call, so the greeting says plainly that a computer gives him his voice.
+        greeting: greetingFor(memory, { returning: Boolean(memory && memory.calls > 0), lang, outbound: true }),
         lang,
         params: { key, route: `phone:${number}`, tz },
       });

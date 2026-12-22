@@ -153,14 +153,37 @@ export function recallLines(m: CallerMemory, lang: Lang, max = 2): string[] {
 /** One remembered thing (kept for callers that want a single line). */
 export const recallLine = (m: CallerMemory, lang: Lang): string => recallLines(m, lang, 1)[0] ?? "";
 
-/** Kobe's first words on a call. `returning` = this caller has phoned before. */
-export function greetingFor(m: CallerMemory | null, opts: { returning: boolean; callback?: CallbackJob | null; lang?: Lang }): string {
+/**
+ * Kobe's first words on a call. `returning` = this caller has phoned before.
+ * Every call Kobe places himself (a promised callback, or "call my phone" on
+ * the page) says in its first words, in character, that a computer gives him
+ * his voice: whoever picks up may never have heard of him.
+ */
+export function greetingFor(m: CallerMemory | null, opts: { returning: boolean; callback?: CallbackJob | null; lang?: Lang; outbound?: boolean }): string {
   const lang = opts.lang ?? m?.lang ?? "en";
+  const sw = lang === "sw";
   const name = m?.name;
   if (opts.callback) {
-    return lang === "sw"
-      ? `Hodi hodi${name ? `, ${name}` : ""}! Ni mimi, Babu Kobe, nakupigia kama nilivyoahidi. Uko tayari?`
-      : `Hodi hodi${name ? `, ${name}` : ""}! It is Babu Kobe, calling you back, just as I promised. Are you ready, my grandchild?`;
+    return sw
+      ? `Hodi hodi${name ? `, ${name}` : ""}! Ni mimi, Babu Kobe, nakupigia kama nilivyoahidi; kompyuta hunipa sauti yangu. Uko tayari?`
+      : `Hodi hodi${name ? `, ${name}` : ""}! It is Babu Kobe, calling you back, just as I promised; a computer gives me my voice. Are you ready, my grandchild?`;
+  }
+  if (opts.outbound) {
+    // Kobe is the visitor at their door: "Hodi hodi!". One remembered thing at most, to keep it short.
+    if (opts.returning && name && m) {
+      const recall = recallLines(m, lang, 1).join(" ");
+      return sw
+        ? `Hodi hodi, ${name}! Ni mimi, Babu Kobe, nakupigia kama ulivyoomba; kompyuta hunipa sauti yangu. ${recall ? `${recall} ` : ""}Leo tufanye nini: kitendawili au hadithi?`
+        : `Hodi hodi, ${name}! It is Babu Kobe, phoning you as you asked; a computer gives me my voice. ${recall ? `${recall} ` : ""}What shall it be today: a riddle, or our story?`;
+    }
+    if (opts.returning) {
+      return sw
+        ? "Hodi hodi! Ni mimi, Babu Kobe, nakupigia kama ulivyoomba; kompyuta hunipa sauti yangu. Uniambie jina lako tena, mjukuu wangu?"
+        : "Hodi hodi! It is Babu Kobe, phoning you as you asked; a computer gives me my voice. Tell me your name again, my grandchild?";
+    }
+    return sw
+      ? "Hodi hodi! Mimi ni Babu Kobe, kobe msimulizi anayeishi ndani ya simu, nakupigia kama ulivyoomba; kompyuta hunipa sauti yangu. Jina lako la kwanza ni nani, mjukuu wangu?"
+      : "Hodi hodi! I am Babu Kobe, a storytelling tortoise who lives in the telephone, phoning you as you asked; a computer gives me my voice. What is your first name, my grandchild?";
   }
   if (opts.returning && name && m) {
     const recall = recallLines(m, lang).join(" ");

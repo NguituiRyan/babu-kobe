@@ -366,6 +366,7 @@ describe("scheduled callback", () => {
       const back = await SimCall.open(k.ws, v, { callbackId: jobId });
       assert.match(back.greeting, /Hodi hodi, Neema/);
       assert.match(back.greeting, /calling you back/);
+      assert.match(back.greeting, /a computer gives me my voice/);
       assert.equal((await k.store.getJob(jobId))!.status, "answered");
       await back.call.hangUp();
     } finally {
