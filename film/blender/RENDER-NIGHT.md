@@ -75,6 +75,7 @@ Only F, CF and LF switch to EEVEE. Stills and Kobe's clips stay in Cycles, becau
 | Kit stills, graded WebP (q 92; RGB for the opaque layers w1, w2, c1, r1, r3, r4, rl1; RGBA otherwise) | `film/hf/assets/3d/kit-w/w1-sky.webp … w8-near.webp`, `kit-c/c1-bg.webp`, `c2-kobe.webp`, `kit-r/r1-wall.webp … r4-phoneglow.webp`, `rl1-lamp.webp` | yes |
 | Their variants | same folders, `-night`, `-fire-lo`, `-fire-hi` (W, C), `-ring`, `-phone` (R) | yes |
 | Clips, WebM VP9 with alpha | `film/hf/assets/3d/loops/f-flames.webm`, `f-flames-night.webm`, `wk-lift.webm`, `wk-withdraw.webm` (+ `-night`), `cf-flames.webm`, `ck-turn.webm`, `ck-blink.webm`, `lf-lampflame.webm` | yes |
+| The laptop screen's four corners, for the corner-pin (written with r1) | `film/hf/assets/3d/kit-r/r-screen.json` = `{w, h, corners: [TL, TR, BR, BL]}` in kit R pixels | yes |
 | Where each clip sits in its kit frame | `film/hf/assets/3d/loops/<item>-window.json` = `{kit, w, h, x, y, cw, ch, …}` (kit pixels; x and y are the top-left corner) | yes |
 | EXRs, PNG frames, look test | `film/blender/out/` | **no** (ignored, several GB) |
 | Times and status per item | `film/blender/logs/night-20261231.md` and `.json`; Blender output per item in `logs/<item>.log` | the `.md` and `.json` only |

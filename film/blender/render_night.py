@@ -92,7 +92,7 @@ def one(item, spf, frames, variants, clips, engine, a, log, hard, test=False):
     have = exr_count(item, eng); r_s = 0.0
     if have < frames:
         cmd = [blender(), "-b", "--factory-startup", "--python-exit-code", "1", "-P", os.path.join(BL, "kit.py"), "--",
-               "--item", item, "--render", "--out", OUT, "--engine", engine]
+               "--item", item, "--render", "--out", OUT, "--engine", engine] + (["--points", os.path.join(ASSETS, "kit-r")] if item == "r1" else [])
         code, r_s = run(cmd, hard, logf)
         if code != 0:
             log.row(item=item, engine=engine, frames=f"{exr_count(item, eng)}/{frames}", render=r_s, status=f"render failed ({code}); see logs/{item}{eng}.log")

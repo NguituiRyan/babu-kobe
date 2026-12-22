@@ -116,6 +116,8 @@ def main():
     name = A.get("item") or sys.exit("KIT: --item <name> (see --list)")
     it, st, sc, info = setup(name, A)
     print("KIT", json.dumps(info), f"built in {time.time() - T0:.1f}s", flush=True)
+    if A.get("points") and it["kit"] == "r":                                # r-screen.json: the laptop screen's corners in kit pixels
+        print("KIT points", json.dumps(KT.export_points("r", os.path.abspath(A["points"])))); KT.apply(it["kit"], it["layer"], sc)
     if not A.get("render"): return
     eng = "-ee" if sc.render.engine.startswith("BLENDER_EEVEE") else ""
     out = os.path.abspath(A.get("out", "film/blender/out")); d = os.path.join(out, "exr", name + eng); os.makedirs(d, exist_ok=True)
