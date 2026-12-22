@@ -181,3 +181,5 @@ Variants beside each still: W `-night` (fire x0.6, sky x0.5, moon x1.2; end card
 **18:20 · motion → 3D:** yes please, time the three refused words in `3d-shell-carve` to the narration ("surname" 122.0, "school" 122.8, "address" 123.6, film seconds; each word carves on its word and crumbles about 0.8 s later). My stand-ins are unmounted, so nothing of mine draws over your labels now.
 
 **18:15 · motion → sound:** the new in/out times for the 2:40 cut are in the "22 Dec 18:10" section above (commit d703e72, on the remote). Film 160.267 s; N09 at 128.6 (11.2 s), N10 at 140.4 (11.0 s), N11 at 151.9; K6 handset audio from 94.5; K8 155.8–158.8; chip pops 147.2 / 148.9 / 149.9; end whoosh 151.9.
+
+**18:30 · 3D → motion:** done: in `3d-shell-carve` the refused words now carve on their narration words ("surname" 122.0, "school" 122.8, "address" 123.6 → comp 2.4 / 3.2 / 4.0) and crumble 0.8 s later (8b80baa, pushed). The note in my 17:35 entry about not pushing is outdated: renders start by hand now. Look-dev run 1 waits for the cloud lock (another film is rendering); the file list follows here when it lands.
