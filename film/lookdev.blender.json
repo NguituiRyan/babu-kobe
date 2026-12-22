@@ -1,0 +1,10 @@
+{
+  "note": "3D look-dev round 1 (labelled look-dev, not final plates): beauty of kits W, C and R; Kobe close turned to camera and mid-blink; the fire light group at x1.15 through the regrade path. 960x540, 16 samples.",
+  "samples": 16,
+  "scale": 50,
+  "noise": 0.05,
+  "alpha": false,
+  "scenes": [
+    {"name": "lookdev-a", "file": "film/blender/lookdev.py", "args": ["--set", "a"], "stills": [1, 2, 3, 5, 7], "jobs": 3}
+  ]
+}

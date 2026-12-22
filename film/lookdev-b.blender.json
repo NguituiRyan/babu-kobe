@@ -1,0 +1,10 @@
+{
+  "note": "3D look-dev round 2 (labelled look-dev, not final plates): every depth layer of kits W (w1-w8), C (c1, c2) and R (r1-r4), for the motion designer's layout. 960x540, 16 samples. Run only after round 1 is judged.",
+  "samples": 16,
+  "scale": 50,
+  "noise": 0.05,
+  "alpha": true,
+  "scenes": [
+    {"name": "lookdev-b", "file": "film/blender/lookdev.py", "args": ["--set", "b"], "stills": [1, 2, 3, 4, 5, 6, 7, 8, 11, 12, 21, 22, 23, 24], "jobs": 5}
+  ]
+}
