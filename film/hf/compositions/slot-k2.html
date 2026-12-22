@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+  <head><meta charset="UTF-8" /><!-- Footage slot K2 (film 20.5-38.5). Placeholder card until the real footage is recorded. --></head>
+  <body>
+    <template>
+      <style>#root { position: absolute; inset: 0; }</style>
+      <div id="root" data-composition-id="slot-k2" data-width="1920" data-height="1080">
+        <div class="card" id="k2-card">
+          <div class="c-frame"></div>
+          <p class="c-id">K2</p>
+          <p class="c-kicker">REAL CALL · K2 · RECORDED AFTER GO-LIVE</p>
+          <h2 class="c-title">Chapter one, read word for word: three passages joined by visible dissolves.</h2>
+          <ul class="c-beats">
+            <li data-t="20.5"><b>0:20.5</b><span>Passage 1, the opening: its audio plays over the story river</span></li>
+            <li data-t="26.5"><b>0:26.5</b><span>Passage 2, the line with the name: 1.9× and an underline</span></li>
+            <li data-t="31.1"><b>0:31.1</b><span>Passage 3, the choice: reframe to the keypad, ring on 1</span></li>
+            <li data-t="35"><b>0:35.0</b><span>1 pressed with its real tone; pan to the story map, stone 1</span></li>
+          </ul>
+          <p class="c-must">Must contain: the caller's name inside the chapter, the keypad press with its tone, stone 1 filling. Words exactly as story.json.</p>
+          <p class="c-here">FILM 0:26.5</p>
+          <p class="c-len">18.0 S SLOT · 0:20.5 – 0:38.5</p>
+          <div class="c-ruler"><div class="c-fill"></div>
+            <div class="c-tick" data-t="20.5"><i>0:20.5</i></div>
+            <div class="c-tick" data-t="26.5"><i>0:26.5</i></div>
+            <div class="c-tick" data-t="31.1"><i>0:31.1</i></div>
+            <div class="c-tick" data-t="35"><i>0:35.0</i></div>
+            <div class="c-tick" data-t="38.5"><i>0:38.5</i></div>
+          </div>
+        </div>
+      </div>
+      <script>
+        (function () {
+          var tl = gsap.timeline({ paused: true });
+          Kobe.card(tl, { root: document.getElementById("k2-card"), slotIn: 20.5, slotOut: 38.5, filmIn: 26.5, dur: 12.0, detailsAt: 0 });
+          window.__timelines["slot-k2"] = tl;
+        })();
+      </script>
+    </template>
+  </body>
+</html>

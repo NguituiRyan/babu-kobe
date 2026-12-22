@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+  <head><meta charset="UTF-8" /><!-- Footage slot C-N05 (film 70.7-73.0). Placeholder card until the real footage is recorded. --></head>
+  <body>
+    <template>
+      <style>#root { position: absolute; inset: 0; }</style>
+      <div id="root" data-composition-id="slot-cn05" data-width="1920" data-height="1080">
+        <div class="card" id="cn05-card">
+          <div class="c-frame"></div>
+          <p class="c-id">C-N05</p>
+          <p class="c-kicker">REAL SCREEN RECORDING · C-N05 · SILENT</p>
+          <h2 class="c-title">Hang up, a visible dissolve for the time skip, then Call Babu Kobe.</h2>
+          <ul class="c-beats">
+            <li data-t="70.7"><b>1:10.7</b><span>1.4× on the phone controls: ring on Hang up</span></li>
+            <li data-t="71.9"><b>1:11.9</b><span>Dissolve; ring on Call Babu Kobe</span></li>
+          </ul>
+          <p class="c-must">End of call 1, start of call 2, in the same browser.</p>
+          <p class="c-here">FILM 1:10.7</p>
+          <p class="c-len">2.3 S SLOT · 1:10.7 – 1:13.0</p>
+          <div class="c-ruler"><div class="c-fill"></div>
+            <div class="c-tick" data-t="70.7"><i>1:10.7</i></div>
+            <div class="c-tick" data-t="71.9"><i>1:11.9</i></div>
+            <div class="c-tick" data-t="73"><i>1:13.0</i></div>
+          </div>
+        </div>
+      </div>
+      <script>
+        (function () {
+          var tl = gsap.timeline({ paused: true });
+          Kobe.card(tl, { root: document.getElementById("cn05-card"), slotIn: 70.7, slotOut: 73.0, filmIn: 70.7, dur: 2.3, detailsAt: 0 });
+          window.__timelines["slot-cn05"] = tl;
+        })();
+      </script>
+    </template>
+  </body>
+</html>

@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+  <head><meta charset="UTF-8" /><!-- Footage slot K3 (film 48.7-70.7). Placeholder card until the real footage is recorded. --></head>
+  <body>
+    <template>
+      <style>#root { position: absolute; inset: 0; }</style>
+      <div id="root" data-composition-id="slot-k3" data-width="1920" data-height="1080">
+        <div class="card" id="k3-card">
+          <div class="c-frame"></div>
+          <p class="c-id">K3</p>
+          <p class="c-kicker">REAL CALL · K3 · RECORDED AFTER GO-LIVE</p>
+          <h2 class="c-title">The riddle duel, on the transcript and the memory panel.</h2>
+          <ul class="c-beats">
+            <li data-t="48.7"><b>0:48.7</b><span>Kitendawili! · Tega! · Haya, sikiliza… on the transcript, 1.6×</span></li>
+            <li data-t="52.5"><b>0:52.5</b><span>The riddle: its Kiswahili line, then the English (fixed text)</span></li>
+            <li data-t="59"><b>0:59.0</b><span>The caller gives up · Nipe mji! · Nakupa mji wa Kisumu</span></li>
+            <li data-t="64"><b>1:04.0</b><span>His town line; pan to the panel as Kisumu appears, ring on it</span></li>
+          </ul>
+          <p class="c-must">Must contain: Kisumu landing in the memory panel under Towns he won from you. Dip cuts wherever a reply is trimmed.</p>
+          <p class="c-here">FILM 0:48.7</p>
+          <p class="c-len">22.0 S SLOT · 0:48.7 – 1:10.7</p>
+          <div class="c-ruler"><div class="c-fill"></div>
+            <div class="c-tick" data-t="48.7"><i>0:48.7</i></div>
+            <div class="c-tick" data-t="52.5"><i>0:52.5</i></div>
+            <div class="c-tick" data-t="59"><i>0:59.0</i></div>
+            <div class="c-tick" data-t="64"><i>1:04.0</i></div>
+            <div class="c-tick" data-t="70.7"><i>1:10.7</i></div>
+          </div>
+        </div>
+      </div>
+      <script>
+        (function () {
+          var tl = gsap.timeline({ paused: true });
+          Kobe.card(tl, { root: document.getElementById("k3-card"), slotIn: 48.7, slotOut: 70.7, filmIn: 48.7, dur: 22.0, detailsAt: 0 });
+          window.__timelines["slot-k3"] = tl;
+        })();
+      </script>
+    </template>
+  </body>
+</html>

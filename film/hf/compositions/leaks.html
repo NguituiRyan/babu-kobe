@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+  <head><meta charset="UTF-8" /><!-- Ember light-leak dissolves (registry organic-light-leak-overlay, restyled to the film's ember, fire core and
+    cream; radial only, no pink, no linear gradients) at the five world entries: 8.0, 91.0, 119.6, 128.6, 159.3. Each runs from
+    0.15 s before the cut to 1.25 s after, peaking at 0.35 s into the 0.8 s dissolve. Driven analytically from the seek time. --></head>
+  <body>
+    <template>
+      <style>
+        #root { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+        #lk { position: absolute; inset: -16%; opacity: 0; overflow: hidden; mix-blend-mode: screen; }
+        #lk .ly { position: absolute; inset: -20%; }
+        #lk-a { background: radial-gradient(ellipse 52% 110% at 10% 58%, rgba(255, 226, 168, 0.9), rgba(255, 226, 168, 0) 45%),
+            radial-gradient(ellipse 72% 120% at 24% 54%, rgba(242, 165, 65, 0.78), rgba(242, 165, 65, 0) 66%); filter: blur(28px); }
+        #lk-b { background: radial-gradient(ellipse 58% 105% at 78% 34%, rgba(232, 116, 59, 0.7), rgba(90, 42, 78, 0.3) 48%, rgba(90, 42, 78, 0) 76%); filter: blur(40px); }
+        #lk-c { background: radial-gradient(ellipse 18% 90% at 50% 50%, rgba(246, 231, 200, 0.6), rgba(242, 165, 65, 0.22) 50%, rgba(242, 165, 65, 0) 100%); filter: blur(20px); }
+      </style>
+      <div id="root" data-composition-id="leaks" data-width="1920" data-height="1080">
+        <div id="lk" aria-hidden="true"><div class="ly" id="lk-a"></div><div class="ly" id="lk-b"></div><div class="ly" id="lk-c"></div></div>
+      </div>
+      <script>
+        (function () {
+          var K = window.Kobe, AT = [8.0, 91.0, 119.6, 128.6, 159.3];
+          var lk = document.getElementById("lk"), a = document.getElementById("lk-a"), b = document.getElementById("lk-b"), c = document.getElementById("lk-c");
+          var tl = gsap.timeline({ paused: true });
+          K.drive(tl, 167.667, function (t) {
+            var o = 0, u = 0, k = 0;
+            for (var i = 0; i < AT.length; i++) { if (t >= AT[i] - 0.15 && t < AT[i] + 1.25) { k = i; u = (t - AT[i] + 0.15) / 1.4; break; } u = -1; }
+            if (u >= 0) {
+              o = u < 0.36 ? K.seg(u, 0, 0.36, 0, 0.92, "sine.out") : u < 0.6 ? K.seg(u, 0.36, 0.24, 0.92, 0.5, "sine.inOut") : K.seg(u, 0.6, 0.4, 0.5, 0, "sine.in");
+            }
+            lk.style.opacity = o.toFixed(3);
+            if (o > 0) {
+              var dir = k % 2 ? -1 : 1;
+              a.style.transform = "translateX(" + (dir * (-20 + 38 * u)).toFixed(2) + "%) scale(" + (0.92 + 0.18 * u).toFixed(3) + ") rotate(" + (-4 + 6 * u).toFixed(2) + "deg)";
+              b.style.transform = "translate(" + (dir * (20 - 36 * u)).toFixed(2) + "%," + (-8 + 16 * u).toFixed(2) + "%) scale(" + (1.08 - 0.14 * u).toFixed(3) + ")";
+              c.style.transform = "translateX(" + (dir * (-60 + 120 * u)).toFixed(2) + "%) rotate(" + (dir * 12) + "deg)";
+            }
+          });
+          window.__timelines["leaks"] = tl;
+        })();
+      </script>
+    </template>
+  </body>
+</html>

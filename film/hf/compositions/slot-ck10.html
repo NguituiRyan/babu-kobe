@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+  <head><meta charset="UTF-8" /><!-- Footage slot C-K10 (film 123.9-125.9). Placeholder card until the real footage is recorded. --></head>
+  <body>
+    <template>
+      <style>#root { position: absolute; inset: 0; }</style>
+      <div id="root" data-composition-id="slot-ck10" data-width="1920" data-height="1080">
+        <div class="card" id="ck10-card">
+          <div class="c-frame"></div>
+          <p class="c-id">C-K10</p>
+          <p class="c-kicker">REAL SCREEN RECORDING · C-K10 · SILENT</p>
+          <h2 class="c-title">Forget me is pressed, and the memory panel empties.</h2>
+          <ul class="c-beats">
+            <li data-t="123.9"><b>2:03.9</b><span>1.6× on the privacy card and the panel; ring on Forget me</span></li>
+            <li data-t="124.92"><b>2:04.9</b><span>the press lands on the narrator's “Forget me” (cut the take so the click falls here)</span></li>
+          </ul>
+          <p class="c-must">From take 4. The page's own words for it appear as recorded.</p>
+          <p class="c-here">FILM 2:03.9</p>
+          <p class="c-len">2.0 S SLOT · 2:03.9 – 2:05.9</p>
+          <div class="c-ruler"><div class="c-fill"></div>
+            <div class="c-tick" data-t="123.9"><i>2:03.9</i></div>
+            <div class="c-tick" data-t="124.92"><i>2:04.9</i></div>
+            <div class="c-tick" data-t="125.9"><i>2:05.9</i></div>
+          </div>
+        </div>
+      </div>
+      <script>
+        (function () {
+          var tl = gsap.timeline({ paused: true });
+          Kobe.card(tl, { root: document.getElementById("ck10-card"), slotIn: 123.9, slotOut: 125.9, filmIn: 123.9, dur: 2.5, detailsAt: 0 });
+          window.__timelines["slot-ck10"] = tl;
+        })();
+      </script>
+    </template>
+  </body>
+</html>

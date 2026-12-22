@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+  <head><meta charset="UTF-8" /><!-- The one captions host for the film. Call captions come from assets/captions/calls.js (window.KOBE_CAPTIONS,
+    filled from the takes; empty until then). Until a take covers its time, three drafts show: Kobe's two fixed lines
+    (src/kobe/memory.ts:204 first-call greeting; src/kobe/lines.ts:29 goodnight) and a labelled caller placeholder.
+    Groups one at a time, hard kill after each; bottom 96 px; soft shadow; speaker tag on a turn's first group. --></head>
+  <body>
+    <template>
+      <style>
+        #root { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+        .cap { position: absolute; left: 160px; right: 160px; bottom: 96px; text-align: center; opacity: 0; }
+        .cap-who { margin: 0 0 10px; font-family: "Nunito", sans-serif; font-weight: 800; font-size: 24px; letter-spacing: 0.08em; text-shadow: 0 2px 14px rgba(18, 10, 28, 0.9); }
+        .cap-who.kobe { color: #f2a541; }
+        .cap-who.caller { color: #f6e7c8; }
+        .cap-sw { margin: 0; font-family: "EB Garamond", serif; font-style: italic; font-weight: 400; font-size: 46px; line-height: 1.15; color: #f2a541; text-shadow: 0 2px 16px rgba(18, 10, 28, 0.9); }
+        .cap-en { margin: 4px 0 0; font-family: "Nunito", sans-serif; font-weight: 700; font-size: 30px; color: rgba(246, 231, 200, 0.85); text-shadow: 0 2px 14px rgba(18, 10, 28, 0.9); }
+        .cap-tx { margin: 0 auto; max-width: 1000px; font-family: "Nunito", sans-serif; font-weight: 700; font-size: 40px; line-height: 1.25; color: #f6e7c8; text-shadow: 0 2px 16px rgba(18, 10, 28, 0.9); }
+        .cap-ph { margin: 0; font-family: "Nunito", sans-serif; font-weight: 700; font-style: italic; font-size: 28px; color: #b9a7c9; text-shadow: 0 2px 14px rgba(18, 10, 28, 0.9); }
+      </style>
+      <div id="root" data-composition-id="captions" data-width="1920" data-height="1080">
+        <div class="cap" id="cap-d1"><p class="cap-who kobe">BABU KOBE</p><p class="cap-sw">Karibu, karibu!</p><p class="cap-en">Welcome, welcome!</p></div>
+        <div class="cap" id="cap-d2"><p class="cap-who caller">AMANI · CALLER</p><p class="cap-ph">⟨the caller's line, captioned from the take⟩</p></div>
+        <div class="cap" id="cap-d3"><p class="cap-who kobe">BABU KOBE</p><p class="cap-ph">⟨chapter one, captioned from the take⟩</p></div>
+        <div class="cap" id="cap-d4"><p class="cap-who kobe">BABU KOBE</p><p class="cap-sw">Lala salama, mjukuu wangu…</p><p class="cap-en">Sleep well, my grandchild…</p></div>
+      </div>
+      <script>
+        (function () {
+          var root = document.getElementById("root");
+          var list = (window.KOBE_CAPTIONS || []).slice().sort(function (a, b) { return a.start - b.start; });
+          var DRAFTS = [
+            { id: "cap-d1", start: 0.3, end: 1.36 },
+            { id: "cap-d2", start: 1.5, end: 2.8 },
+            { id: "cap-d3", start: 21.4, end: 25.9 },
+            { id: "cap-d4", start: 163.3, end: 166.1 },
+          ];
+          var tl = gsap.timeline({ paused: true });
+          function covered(d) { return list.some(function (c) { return c.start < d.end && c.end > d.start; }); }
+          DRAFTS.forEach(function (d) {
+            if (covered(d)) { document.getElementById(d.id).remove(); return; }
+            tl.set("#" + d.id, { opacity: 1 }, d.start);
+            tl.set("#" + d.id, { opacity: 0 }, d.end);
+          });
+          // groups from the takes: built once at load, deterministic
+          list.forEach(function (c, i) {
+            var g = document.createElement("div");
+            g.className = "cap"; g.id = "cap-" + i;
+            var html = "";
+            if (c.first) html += '<p class="cap-who ' + (c.who === "caller" ? "caller" : "kobe") + '">' + (c.who === "caller" ? "AMANI · CALLER" : "BABU KOBE") + "</p>";
+            if (c.sw) html += '<p class="cap-sw"></p><p class="cap-en"></p>';
+            else html += '<p class="cap-tx"></p>';
+            g.innerHTML = html;
+            if (c.sw) { g.querySelector(".cap-sw").textContent = c.sw; g.querySelector(".cap-en").textContent = c.en || ""; }
+            else g.querySelector(".cap-tx").textContent = c.text || "";
+            root.appendChild(g);
+            tl.set(g, { opacity: 1 }, c.start);
+            tl.set(g, { opacity: 0 }, c.end);
+          });
+          tl.set("#root", {}, 167.667);
+          window.__timelines["captions"] = tl;
+        })();
+      </script>
+    </template>
+  </body>
+</html>

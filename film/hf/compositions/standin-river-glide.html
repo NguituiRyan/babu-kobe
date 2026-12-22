@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+  <head><meta charset="UTF-8" /><!-- STAND-IN for the 3D artist's 3d-river-glide (shot 10, film 20.5, 7.0 s incl. 1.0 s tail).
+    2D, same interface: comp time 0 = film 20.5; the river's shimmer fades at 4.0. Swap the host to 3d-river-glide.html when it lands. --></head>
+  <body>
+    <template>
+      <style>
+        #root { position: absolute; inset: 0; overflow: hidden; background: #1d1130; }
+        #rv-stage { position: absolute; inset: 0; }
+        #rv-tag { position: absolute; right: 96px; top: 72px; margin: 0; font-family: "Nunito", sans-serif; font-weight: 800; font-size: 20px; letter-spacing: 0.12em; color: #b9a7c9; opacity: 0.7; }
+      </style>
+      <div id="root" data-composition-id="standin-river-glide" data-width="1920" data-height="1080">
+        <div id="rv-stage"></div>
+        <p id="rv-tag">2D STAND-IN · 3D RIVER COMING</p>
+      </div>
+      <script>
+        (function () {
+          var K = window.Kobe, C = K.C, el = K.el;
+          var host = document.getElementById("rv-stage");
+          var far = K.svgLayer(host, "rv-far", 1), mid = K.svgLayer(host, "rv-mid", 2), near = K.svgLayer(host, "rv-near", 3);
+          // sky and the far baobab on its rise, a small fire at its foot
+          el("rect", { x: -420, y: -260, width: 2760, height: 1600, fill: C.night }, far.svg);
+          el("ellipse", { cx: 1300, cy: 400, rx: 1300, ry: 170, fill: K.radial(far.defs, "rv-hz", [["0", C.fire, 0.45], ["0.35", C.plum, 0.6], ["1", C.dusk, 0]]) }, far.svg);
+          K.stars(el("g", {}, far.svg), 61, 160, { x: -400, y: -250, w: 2720, h: 600 }).draw(0, 0.9);
+          el("circle", { cx: 1560, cy: 150, r: 26, fill: C.cream, "fill-opacity": 0.8 }, far.svg);
+          var bg = el("g", { transform: "translate(1268 222) scale(0.62)" }, far.svg); K.baobab(bg, C.sil, 4);
+          el("circle", { cx: 1324, cy: 404, r: 60, fill: K.radial(far.defs, "rv-ff", [["0", "#ffd27a", 0.8], ["0.3", C.ember, 0.4], ["1", C.fire, 0]]) }, far.svg);
+          // the diorama ground: plum and dusk, never green; the river winds from the baobab to us
+          el("path", { d: "M-420 400 C200 396 900 404 2340 398 L2340 1340 L-420 1340 Z", fill: C.dusk }, mid.svg);
+          var bank = K.radial(mid.defs, "rv-bk", [["0", C.plum, 0.9], ["1", C.plum, 0]]);
+          [[200, 520, 420, 70], [1700, 560, 460, 80], [500, 760, 520, 120], [1500, 860, 600, 140]].forEach(function (b) { el("ellipse", { cx: b[0], cy: b[1], rx: b[2], ry: b[3], fill: bank }, mid.svg); });
+          var RIVER = "M1330 410 C1250 430 1180 450 1120 480 C1000 540 1180 600 1060 680 C900 790 600 820 640 960 C670 1060 900 1120 880 1340 L1280 1340 C1300 1130 1040 1060 1060 960 C1080 860 1360 800 1320 680 C1290 590 1150 540 1210 480 C1250 446 1300 430 1336 412 Z";
+          el("path", { d: RIVER, fill: "#5a8299" }, mid.svg);
+          el("path", { d: RIVER, fill: K.radial(mid.defs, "rv-rs", [["0", C.night, 0], ["1", C.night, 0.55]], { gradientUnits: "userSpaceOnUse", cx: 1000, cy: 900, r: 700 }) }, mid.svg);
+          // shimmer: seeded cream dashes on the water that fade on "...stopped singing" (comp 4.0)
+          var r = K.rng(808), sh = el("g", { stroke: C.cream, "stroke-linecap": "round" }, mid.svg), dashes = [];
+          var pts = [[1290, 430], [1200, 470], [1120, 520], [1150, 600], [1120, 660], [980, 740], [820, 800], [720, 880], [760, 960], [880, 1040], [960, 1120], [1020, 1220]];
+          pts.forEach(function (p, k) {
+            for (var j = 0; j < 4; j++) {
+              var w = 8 + (p[1] - 400) / 30 * (0.6 + r()), x = p[0] + (r() - 0.5) * (40 + (p[1] - 400) / 4), y = p[1] + (r() - 0.5) * 20;
+              dashes.push({ e: el("path", { d: "M" + x + " " + y + " l" + w + " 0", "stroke-width": 1.5 + (p[1] - 400) / 300 }, sh), s: k * 7 + j });
+            }
+          });
+          // near: dark plum shrubs at the edges (the miniature's foreground, out of focus)
+          var nb = K.radial(near.defs, "rv-nb", [["0", "#2a1424", 1], ["0.7", "#2a1424", 0.9], ["1", "#2a1424", 0]]);
+          [[-60, 1060, 380, 260], [2000, 1000, 420, 300], [300, 1240, 360, 140]].forEach(function (b) { el("ellipse", { cx: b[0], cy: b[1], rx: b[2], ry: b[3], fill: nb }, near.svg); });
+          var layers = [{ div: far.div, depth: 0.1 }, { div: mid.div, depth: 0.6 }, { div: near.div, depth: 1 }];
+          var tl = gsap.timeline({ paused: true });
+          K.drive(tl, 7.0, function (t) {
+            var u = K.seg(t, 0, 7.0, 0, 1, "power2.inOut");
+            K.multiplane(layers, { zoom: 1.08 + 0.1 * u, x: 120 - 240 * u, y: 20 - 30 * u, ox: 1100, oy: 700 });
+            var fade = 1 - K.seg(t, 4.0, 1.0, 0, 1, "power2.inOut");
+            dashes.forEach(function (d) { d.e.setAttribute("stroke-opacity", (fade * (0.25 + 0.5 * (0.5 + 0.5 * K.noise1(t * 2.2, d.s)))).toFixed(3)); });
+          });
+          window.__timelines["standin-river-glide"] = tl;
+        })();
+      </script>
+    </template>
+  </body>
+</html>

@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+  <head><meta charset="UTF-8" /><!-- Footage slot C-N02 (film 17.3-20.5). Placeholder card until the real footage is recorded. --></head>
+  <body>
+    <template>
+      <style>#root { position: absolute; inset: 0; }</style>
+      <div id="root" data-composition-id="slot-cn02" data-width="1920" data-height="1080">
+        <div class="card" id="cn02-card">
+          <div class="c-frame"></div>
+          <p class="c-id">C-N02</p>
+          <p class="c-kicker">REAL SCREEN RECORDING · C-N02 · SILENT</p>
+          <h2 class="c-title">The memory panel: Name: Amani appears as he writes it into his shell.</h2>
+          <ul class="c-beats">
+            <li data-t="17.3"><b>0:17.3</b><span>Push 1.0 → 1.8× onto the memory panel, then hold</span></li>
+            <li data-t="18.4"><b>0:18.4</b><span>Ember underline under the name, label: his memory of you</span></li>
+          </ul>
+          <p class="c-must">From call 1, step 2. The caller is an adult playing Amani; nothing personal in frame.</p>
+          <p class="c-here">FILM 0:17.3</p>
+          <p class="c-len">3.2 S SLOT · 0:17.3 – 0:20.5</p>
+          <div class="c-ruler"><div class="c-fill"></div>
+            <div class="c-tick" data-t="17.3"><i>0:17.3</i></div>
+            <div class="c-tick" data-t="18.4"><i>0:18.4</i></div>
+            <div class="c-tick" data-t="20.5"><i>0:20.5</i></div>
+          </div>
+        </div>
+      </div>
+      <script>
+        (function () {
+          var tl = gsap.timeline({ paused: true });
+          Kobe.card(tl, { root: document.getElementById("cn02-card"), slotIn: 17.3, slotOut: 20.5, filmIn: 17.3, dur: 3.9, detailsAt: 0 });
+          window.__timelines["slot-cn02"] = tl;
+        })();
+      </script>
+    </template>
+  </body>
+</html>

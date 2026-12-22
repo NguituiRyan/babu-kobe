@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+  <head><meta charset="UTF-8" /><!-- Shot 04 (film 4.2-4.9): match cut on "Pakawa!" to the caller's table (kit R, S2-F); the camera pushes
+    into the laptop's screen (power3.in) until the screen fills the frame and becomes the flat K1 card on the same frame. --></head>
+  <body>
+    <template>
+      <style>
+        #root { position: absolute; inset: 0; overflow: hidden; background: #2a1636; }
+        #rf-stage { position: absolute; inset: 0; }
+        #rf-type { position: absolute; inset: 0; z-index: 30; }
+        #rf-pakawa { right: 150px; top: 640px; font-size: 200px; }
+        #rf-pakawa-en { right: 156px; top: 852px; text-align: right; }
+      </style>
+      <div id="root" data-composition-id="room-f" data-width="1920" data-height="1080">
+        <div id="rf-stage"></div>
+        <div class="mini" id="rf-mini" style="transform: scale(0.3)">
+          <div class="card">
+            <div class="c-frame"></div>
+            <p class="c-id">K1</p>
+            <p class="c-kicker">REAL CALL · K1 · RECORDED AFTER GO-LIVE</p>
+            <h2 class="c-title">The first live call, on the real page: the hero line, both badges, the transcript.</h2>
+          </div>
+        </div>
+        <div id="rf-type">
+          <h2 class="ritual answer" id="rf-pakawa" aria-label="Pakawa!"><span>P</span><span>a</span><span>k</span><span>a</span><span>w</span><span>a</span><span>!</span></h2>
+          <p class="gloss" id="rf-pakawa-en">Let it come!</p>
+        </div>
+      </div>
+      <script>
+        (function () {
+          var K = window.Kobe;
+          var R = K.roomR(document.getElementById("rf-stage"), { prefix: "rf" });
+          R.screen.insertBefore(document.getElementById("rf-mini"), R.screen.firstChild);
+          var layers = [{ div: R.layers.wall.div, depth: 0.55 }, { div: R.layers.table.div, depth: 1 }, { div: R.layers.lamp.div, depth: 1.3 }];
+          var S = K.SCREEN, F = { x: S.x + S.w / 2, y: S.y + S.h / 2 }, kEnd = 1920 / S.w;
+          var tl = gsap.timeline({ paused: true });
+          document.querySelectorAll("#rf-pakawa span").forEach(function (s, i) {
+            tl.fromTo(s, { opacity: 0, filter: "blur(8px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.16, ease: "expo.out" }, 0.02 + i * 0.03);
+          });
+          tl.fromTo("#rf-pakawa-en", { opacity: 0 }, { opacity: 0.88, duration: 0.12, ease: "power2.out" }, 0.22);
+          K.drive(tl, 0.7, function (t) {
+            // already pushing in hard at the cut; the screen fills 1920x1080 exactly at 0.7 s
+            var k = K.seg(t, 0, 0.7, 1.18, kEnd, "power3.in");
+            var u = K.seg(t, 0, 0.7, 0, 1, "power3.in");
+            K.focusCam(layers, { k: k, fx: F.x, fy: F.y, px: F.x + (960 - F.x) * u, py: F.y + (540 - F.y) * u });
+            R.draw(t + 4.2, {});
+          });
+          window.__timelines["room-f"] = tl;
+        })();
+      </script>
+    </template>
+  </body>
+</html>

@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+  <!-- The YouTube thumbnail, 1280x720 (STORYBOARD "Subtitles and thumbnail"): Kobe's world, the cold-open framing pushed closer,
+       the baobab and Kobe by the fire on the right half; Paukwa! 190 px EB Garamond Bold Italic ember with a soft fire glow on the
+       left; under it Nunito 800 52 px cream. No small text. Uses the kit-W fallback layers until the Blender still exists.
+       To get the PNG: render this document as a 1-frame, 1280x720 HyperFrames project (or snapshot it at 0.5 s); check it at 320x180. -->
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1280, height=720" />
+    <title>Babu Kobe · thumbnail</title>
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js"></script>
+    <link rel="stylesheet" href="assets/lib/kobe.css" />
+    <script src="assets/lib/kobe.js"></script>
+    <style>
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      html, body { width: 1280px; height: 720px; overflow: hidden; background: #120a1c; }
+      #root { position: absolute; inset: 0; overflow: hidden; background: #1d1130; }
+      #th-stage { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; transform-origin: 0 0; transform: translate(70px, -175px) scale(0.82); }
+      #th-shade { position: absolute; inset: 0; background: radial-gradient(ellipse 60% 80% at 14% 40%, rgba(29, 17, 48, 0.75), rgba(29, 17, 48, 0) 100%); }
+      #th-paukwa { position: absolute; left: 56px; top: 84px; margin: 0; font-family: "EB Garamond", serif; font-style: italic; font-weight: 700; font-size: 190px; line-height: 1; color: #f2a541;
+        text-shadow: 0 0 36px rgba(232, 116, 59, 0.55), 0 0 90px rgba(232, 116, 59, 0.35); white-space: nowrap; }
+      #th-line { position: absolute; left: 62px; top: 330px; width: 600px; margin: 0; font-family: "Nunito", sans-serif; font-weight: 800; font-size: 52px; line-height: 1.12; color: #f6e7c8;
+        text-shadow: 0 3px 18px rgba(18, 10, 28, 0.9); }
+      #th-vig { position: absolute; inset: 0; background: radial-gradient(ellipse at 50% 46%, rgba(18, 10, 28, 0) 55%, rgba(18, 10, 28, 0.8) 100%); }
+    </style>
+  </head>
+  <body>
+    <div id="root" data-composition-id="thumbnail" data-start="0" data-duration="1" data-width="1280" data-height="720">
+      <div id="th-stage"></div>
+      <div id="th-shade"></div>
+      <div id="th-vig"></div>
+      <h1 id="th-paukwa">Paukwa!</h1>
+      <p id="th-line">Phone an AI grandfather tortoise</p>
+    </div>
+    <script>
+      (function () {
+        var K = window.Kobe;
+        var W = K.worldW(document.getElementById("th-stage"), { prefix: "th", grade: "dusk", seed: 3 });
+        var tl = gsap.timeline({ paused: true });
+        K.drive(tl, 1, function (t) { W.draw(2.4 + t * 0.2, { lift: 0.85, stars: 0.9 }); });
+        window.__timelines["thumbnail"] = tl;
+      })();
+    </script>
+  </body>
+</html>

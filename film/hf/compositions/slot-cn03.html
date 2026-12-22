@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+  <head><meta charset="UTF-8" /><!-- Footage slot C-N03 (film 38.5-39.7). Placeholder card until the real footage is recorded. --></head>
+  <body>
+    <template>
+      <style>#root { position: absolute; inset: 0; }</style>
+      <div id="root" data-composition-id="slot-cn03" data-width="1920" data-height="1080">
+        <div class="card" id="cn03-card">
+          <div class="c-frame"></div>
+          <p class="c-id">C-N03</p>
+          <p class="c-kicker">REAL SCREEN RECORDING · C-N03 · SILENT</p>
+          <h2 class="c-title">The story map, stone 1 close (2.2×): the forest path chosen.</h2>
+          <ul class="c-beats">
+            <li data-t="38.5"><b>0:38.5</b><span>Hold on stone 1, then the match cut to the story river</span></li>
+          </ul>
+          <p class="c-must">From take 4. Stone 1 filled; the riverbed path stays empty. Match cut to the 3D stone, same place and size.</p>
+          <p class="c-here">FILM 0:38.5</p>
+          <p class="c-len">1.2 S SLOT · 0:38.5 – 0:39.7</p>
+          <div class="c-ruler"><div class="c-fill"></div>
+            <div class="c-tick" data-t="38.5"><i>0:38.5</i></div>
+            <div class="c-tick" data-t="39.7"><i>0:39.7</i></div>
+          </div>
+        </div>
+      </div>
+      <script>
+        (function () {
+          var tl = gsap.timeline({ paused: true });
+          Kobe.card(tl, { root: document.getElementById("cn03-card"), slotIn: 38.5, slotOut: 39.7, filmIn: 38.5, dur: 1.2, detailsAt: 0 });
+          window.__timelines["slot-cn03"] = tl;
+        })();
+      </script>
+    </template>
+  </body>
+</html>

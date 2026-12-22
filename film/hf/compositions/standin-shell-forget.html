@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+  <head><meta charset="UTF-8" /><!-- STAND-IN for 3d-shell-forget (film 125.9, 3.7 s incl. tail). Kobe's shell close, 85 mm: the scutes where he
+    keeps what a caller chose to share. carve: marks carve 0.3-1.6; the three refused words try to carve on their narration words
+    and crumble. forget: the marks lift as ember flakes from 0.1 and float off by 2.7. --></head>
+  <body>
+    <template>
+      <style>
+        #root { position: absolute; inset: 0; overflow: hidden; background: #1d1130; }
+        #sh-forget-stage { position: absolute; inset: 0; }
+        .sh-word { position: absolute; margin: 0; font-family: "EB Garamond", serif; font-weight: 700; font-size: 64px; color: #f6e7c8; white-space: nowrap; opacity: 0; }
+        .sh-word span { display: inline-block; }
+        .sh-tag { position: absolute; right: 96px; top: 72px; margin: 0; font-family: "Nunito", sans-serif; font-weight: 800; font-size: 20px; letter-spacing: 0.12em; color: #b9a7c9; opacity: 0.7; }
+      </style>
+      <div id="root" data-composition-id="standin-shell-forget" data-width="1920" data-height="1080">
+        <div id="sh-forget-stage"></div>
+        <p class="sh-word" id="sh-forget-w1" style="left: 1180px; top: 300px"><span>s</span><span>u</span><span>r</span><span>n</span><span>a</span><span>m</span><span>e</span></p>
+        <p class="sh-word" id="sh-forget-w2" style="left: 1320px; top: 520px"><span>s</span><span>c</span><span>h</span><span>o</span><span>o</span><span>l</span></p>
+        <p class="sh-word" id="sh-forget-w3" style="left: 1150px; top: 730px"><span>a</span><span>d</span><span>d</span><span>r</span><span>e</span><span>s</span><span>s</span></p>
+        <p class="sh-tag">2D STAND-IN · 3D SHELL COMING</p>
+      </div>
+      <script>
+        (function () {
+          var K = window.Kobe, C = K.C, el = K.el, KIND = "forget", P = "sh-" + KIND;
+          var L = K.svgLayer(document.getElementById(P + "-stage"), P, 1), S = L.svg;
+          el("rect", { x: -420, y: -260, width: 2760, height: 1600, fill: C.night }, S);
+          el("circle", { cx: 200, cy: 900, r: 900, fill: K.radial(L.defs, P + "-fg", [["0", C.ember, 0.35], ["0.5", C.fire, 0.12], ["1", C.fire, 0]]) }, S);
+          // the shell's dome, close: a few big scutes in hexagon-ish plates, ember-lit from the left, lavender rim upper right
+          var shell = el("g", {}, S);
+          el("ellipse", { cx: 900, cy: 1000, rx: 1250, ry: 900, fill: "#4a3a2e" }, shell);
+          el("ellipse", { cx: 900, cy: 1000, rx: 1250, ry: 900, fill: K.radial(L.defs, P + "-lit", [["0", C.ember, 0.4], ["0.5", C.fire, 0.1], ["1", C.night, 0.5]], { gradientUnits: "userSpaceOnUse", cx: 300, cy: 700, r: 1500 }) }, shell);
+          el("path", { d: "M-300 300 C300 80 1300 60 2100 320", fill: "none", stroke: C.lav, "stroke-opacity": 0.35, "stroke-width": 6 }, shell);
+          var seams = el("g", { fill: "none", stroke: "#22161a", "stroke-width": 10, "stroke-linejoin": "round" }, shell);
+          var SC = [[560, 520], [1000, 470], [1440, 560], [340, 900], [780, 880], [1220, 900], [1660, 940]];
+          SC.forEach(function (c) {
+            var d = ""; for (var k = 0; k < 6; k++) { var a = Math.PI / 3 * k + Math.PI / 6; d += (k ? "L" : "M") + (c[0] + 230 * Math.cos(a)).toFixed(0) + " " + (c[1] + 200 * Math.sin(a)).toFixed(0); }
+            el("path", { d: d + "Z" }, seams);
+            var gr = el("g", { fill: "none", stroke: "#5b4a42", "stroke-width": 2, "stroke-opacity": 0.6 }, shell);
+            [0.45, 0.7].forEach(function (q) { el("ellipse", { cx: c[0], cy: c[1], rx: 200 * q, ry: 170 * q }, gr); });
+          });
+          // the marks he keeps: small carved glyphs (a wave for the river, a dot-ring for a town, a star, a path)
+          var MARKS = ["M490 500 c20 -20 40 20 60 0 s40 20 60 0", "M1000 470 m-30 0 a30 30 0 1 0 60 0 a30 30 0 1 0 -60 0 M1000 470 l0 0.1",
+            "M1420 540 l20 -50 l20 50 l-50 -30 l60 0 Z", "M720 880 c30 -40 90 -40 120 0 s90 40 120 0", "M1190 900 l30 -40 l30 40 l30 -40"];
+          var marks = MARKS.map(function (d) {
+            var p = el("path", { d: d, fill: "none", stroke: C.ember, "stroke-width": 7, "stroke-linecap": "round", "stroke-linejoin": "round" }, S);
+            var len = p.getTotalLength ? p.getTotalLength() : 300; p.setAttribute("stroke-dasharray", len);
+            return { p: p, len: len };
+          });
+          var flakes = KIND === "forget" ? K.embers(document.getElementById(P + "-stage"), P + "-fl", 5, { x: 1000, y: 700, spread: 700, rise: 900, count: 70, seed: 404 }) : null;
+          var tl = gsap.timeline({ paused: true });
+          if (KIND === "carve") {
+            // the three refused words try to carve on their narration words (a surname 122.0, a school 122.8, an address 123.6) and crumble
+            [["#" + P + "-w1", 122.0], ["#" + P + "-w2", 122.8], ["#" + P + "-w3", 123.6]].forEach(function (w) {
+              var at = w[1] - 119.6;
+              tl.fromTo(w[0], { opacity: 0, filter: "blur(6px)" }, { opacity: 0.9, filter: "blur(0px)", duration: 0.25, ease: "power3.out" }, at);
+              tl.to(w[0] + " span", { y: 90, rotation: function (i) { return (i % 2 ? 1 : -1) * (12 + i * 3); }, opacity: 0, filter: "blur(4px)", duration: 0.7, ease: "power2.in", stagger: 0.04 }, at + 0.45);
+            });
+          }
+          K.drive(tl, 3.7, function (t) {
+            var z = K.seg(t, 0, 3.7, 1.0, 1.04, "power1.inOut");
+            L.div.style.transformOrigin = (960 + K.OV.x) + "px " + (600 + K.OV.y) + "px";
+            L.div.style.transform = "scale(" + z.toFixed(5) + ")";
+            marks.forEach(function (m, k) {
+              if (KIND === "carve") {
+                var d = K.seg(t, 0.3 + k * 0.26, 0.4, 0, 1, "power2.inOut");
+                m.p.setAttribute("stroke-dashoffset", (m.len * (1 - d)).toFixed(1));
+              } else {
+                m.p.setAttribute("stroke-dashoffset", 0);
+                m.p.setAttribute("stroke-opacity", (1 - K.seg(t, 0.1 + k * 0.25, 0.9, 0, 1, "power2.in")).toFixed(3));
+              }
+            });
+            if (flakes) { flakes.canvas.style.opacity = (1 - K.seg(t, 2.4, 0.6, 0, 1)).toFixed(3); flakes.draw(t * 1.6); }
+          });
+          window.__timelines["standin-shell-" + KIND] = tl;
+        })();
+      </script>
+    </template>
+  </body>
+</html>

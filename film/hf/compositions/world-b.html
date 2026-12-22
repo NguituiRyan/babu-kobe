@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+  <head><meta charset="UTF-8" /><!-- Shots 07-08 (film 8.0-17.3, +0.7 s tail): Kobe's world, kit W framed as 35 mm (S1-B), a lateral truck right to left
+    with a slight rise; the first stars fade up. Type cued to N01's words: "a call" / "and an answer", then the title
+    "Babu Kobe" per letter on its words (11.74), the AI line on "you can phone", Vitendawili · Hadithi on "riddles… stories". --></head>
+  <body>
+    <template>
+      <style>
+        #root { position: absolute; inset: 0; overflow: hidden; background: #1d1130; }
+        #wb-stage { position: absolute; inset: 0; }
+        #wb-type { position: absolute; inset: 0; z-index: 30; }
+        #wb-call { left: 150px; top: 190px; font-size: 150px; }
+        #wb-answer { right: 170px; top: 760px; font-size: 140px; }
+        #wb-title { left: 146px; top: 250px; font-size: 160px; letter-spacing: -0.005em; }
+        #wb-sub { left: 154px; top: 440px; font-family: "Nunito", sans-serif; font-weight: 700; font-size: 40px; color: #f6e7c8; }
+        #wb-sw { left: 154px; top: 528px; font-family: "EB Garamond", serif; font-style: italic; font-weight: 400; font-size: 54px; color: #f2a541; }
+        #wb-en { left: 156px; top: 598px; font-family: "Nunito", sans-serif; font-weight: 700; font-size: 30px; color: #f6e7c8; opacity: 0.85; }
+        #wb-sw .dot, #wb-en .dot { display: inline-block; margin: 0 18px; opacity: 0.6; }
+      </style>
+      <div id="root" data-composition-id="world-b" data-width="1920" data-height="1080">
+        <div id="wb-stage"></div>
+        <div id="wb-type">
+          <p class="ritual call" id="wb-call"><span class="word">a</span> <span class="word">call</span></p>
+          <p class="ritual answer" id="wb-answer"><span class="word">and</span> <span class="word">an</span> <span class="word">answer</span></p>
+          <h1 class="ritual call" id="wb-title" aria-label="Babu Kobe"><span>B</span><span>a</span><span>b</span><span>u</span> <span>K</span><span>o</span><span>b</span><span>e</span></h1>
+          <p class="label" id="wb-sub"><span class="word">an</span> <span class="word">AI</span> <span class="word">voice</span> <span class="word">character</span> <span class="word">you</span> <span class="word">can</span> <span class="word">phone</span></p>
+          <p class="label" id="wb-sw"><span class="word" id="wb-sw1">Vitendawili</span><span class="dot word" id="wb-sw-dot">·</span><span class="word" id="wb-sw2">Hadithi</span></p>
+          <p class="label" id="wb-en"><span class="word" id="wb-en1">riddles</span><span class="dot word" id="wb-en-dot">·</span><span class="word" id="wb-en2">stories</span></p>
+        </div>
+      </div>
+      <script>
+        (function () {
+          var K = window.Kobe, T0 = 8.0; // scene time = film time - 8.0
+          var W = K.worldW(document.getElementById("wb-stage"), { prefix: "wb", grade: "dusk", seed: 3 });
+          var Ly = W.layers;
+          var layers = [
+            { div: Ly.sky.div, depth: 0 }, { div: Ly.stars.div, depth: 0 }, { div: Ly.far.div, depth: 0.12 },
+            { div: Ly.tree.div, depth: 0.35 }, { div: Ly.ground.div, depth: 0.5 }, { div: Ly.fire.div, depth: 0.55 },
+            { div: Ly.kobe.div, depth: 0.55 }, { div: Ly.near.div, depth: 1 },
+          ];
+          var tl = gsap.timeline({ paused: true });
+          function inWords(sel, at, gap) {
+            document.querySelectorAll(sel).forEach(function (w, i) {
+              tl.fromTo(w, { opacity: 0, filter: "blur(8px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.2, ease: "power4.out" }, at + i * gap);
+            });
+          }
+          function outWords(sel, at) {
+            document.querySelectorAll(sel).forEach(function (w, i) {
+              tl.to(w, { opacity: 0, filter: "blur(6px)", duration: 0.18, ease: "power2.in" }, at + i * 0.05);
+            });
+          }
+          // "a call" lands upper left in ember italic on its word; "and an answer" lower right in cream roman on its words
+          inWords("#wb-call .word", 9.78 - T0, 0.12);
+          inWords("#wb-answer .word", 10.26 - T0, 0.1);
+          outWords("#wb-call .word", 11.28 - T0);
+          outWords("#wb-answer .word", 11.32 - T0);
+          // the title: per letter on "Babu Kobe" (11.74), 0.1 s apart, opacity 0.3 -> 1 with a slight blur; then dead still
+          document.querySelectorAll("#wb-title span").forEach(function (s, i) {
+            tl.fromTo(s, { opacity: 0, filter: "blur(6px)" }, { opacity: 0.3, filter: "blur(4px)", duration: 0.05, ease: "none" }, 11.74 - T0 + i * 0.1 - 0.05);
+            tl.to(s, { opacity: 1, filter: "blur(0px)", duration: 0.28, ease: "power3.out" }, 11.74 - T0 + i * 0.1);
+          });
+          inWords("#wb-sub .word", 13.95 - T0 - 0.24, 0.067);
+          tl.fromTo(["#wb-sw1", "#wb-en1"], { opacity: 0, filter: "blur(8px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.22, ease: "power4.out", stagger: 0.08 }, 14.97 - T0);
+          tl.fromTo(["#wb-sw-dot", "#wb-en-dot"], { opacity: 0 }, { opacity: 0.6, duration: 0.3, ease: "power2.out" }, 15.4 - T0);
+          tl.fromTo(["#wb-sw2", "#wb-en2"], { opacity: 0, filter: "blur(8px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.22, ease: "power4.out", stagger: 0.08 }, 15.8 - T0);
+          K.drive(tl, 10.0, function (t) {
+            // 35 mm (a 0.8 crop of the 28 mm kit) and a truck right to left: near 260 px ... sky 15 px, with a 40 px rise, over 10.4 s
+            var u = K.seg(t, -0.8, 10.4, 0, 1, "power1.inOut");
+            K.multiplane(layers, { zoom: 1.25, x: -130 + 260 * u, y: -20 + 40 * u, ox: 1250, oy: 760 });
+            W.draw(t + T0, { stars: 0.35 + 0.65 * K.seg(t, 0, 9.3, 0, 1, "power1.inOut"), lift: 0 });
+          });
+          window.__timelines["world-b"] = tl;
+        })();
+      </script>
+    </template>
+  </body>
+</html>

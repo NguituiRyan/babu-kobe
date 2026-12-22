@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+  <head><meta charset="UTF-8" /><!-- Footage slot K5 (film 85.0-91.0). Placeholder card until the real footage is recorded. --></head>
+  <body>
+    <template>
+      <style>#root { position: absolute; inset: 0; }</style>
+      <div id="root" data-composition-id="slot-k5" data-width="1920" data-height="1080">
+        <div class="card" id="k5-card">
+          <div class="c-frame"></div>
+          <p class="c-id">K5</p>
+          <p class="c-kicker">REAL CALL · K5 · RECORDED AFTER GO-LIVE</p>
+          <h2 class="c-title">The callback request, his promise, and Next callback filling in.</h2>
+          <ul class="c-beats">
+            <li data-t="85"><b>1:25.0</b><span>Reframe 1.8× to the Next callback row; ring on it as it fills</span></li>
+            <li data-t="89"><b>1:29.0</b><span>Kwaheri, goodbye; the caller hangs up</span></li>
+          </ul>
+          <p class="c-must">From call 2, steps 2 to 4.</p>
+          <p class="c-here">FILM 1:25.0</p>
+          <p class="c-len">6.0 S SLOT · 1:25.0 – 1:31.0</p>
+          <div class="c-ruler"><div class="c-fill"></div>
+            <div class="c-tick" data-t="85"><i>1:25.0</i></div>
+            <div class="c-tick" data-t="89"><i>1:29.0</i></div>
+            <div class="c-tick" data-t="91"><i>1:31.0</i></div>
+          </div>
+        </div>
+      </div>
+      <script>
+        (function () {
+          var tl = gsap.timeline({ paused: true });
+          Kobe.card(tl, { root: document.getElementById("k5-card"), slotIn: 85.0, slotOut: 91.0, filmIn: 85.0, dur: 6.8, detailsAt: 0 });
+          window.__timelines["slot-k5"] = tl;
+        })();
+      </script>
+    </template>
+  </body>
+</html>

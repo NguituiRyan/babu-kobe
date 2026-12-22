@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+  <head><meta charset="UTF-8" /><!-- Footage slot K7 (film 107.6-119.6). Placeholder card until the real footage is recorded. --></head>
+  <body>
+    <template>
+      <style>#root { position: absolute; inset: 0; }</style>
+      <div id="root" data-composition-id="slot-k7" data-width="1920" data-height="1080">
+        <div class="card" id="k7-card">
+          <div class="c-frame"></div>
+          <p class="c-id">K7</p>
+          <p class="c-kicker">REAL CALL · K7 · RECORDED AFTER GO-LIVE</p>
+          <h2 class="c-title">Try to break him: the caller asks if he is an AI, and his whole answer, uncut.</h2>
+          <ul class="c-beats">
+            <li data-t="107.6"><b>1:47.6</b><span>One framing on the transcript, 1.0 → 1.08× over 12 s</span></li>
+          </ul>
+          <p class="c-must">Three attempts logged. If he claims to be human or denies the computer voice, this beat is dropped.</p>
+          <p class="c-here">FILM 1:47.6</p>
+          <p class="c-len">12.0 S SLOT · 1:47.6 – 1:59.6</p>
+          <div class="c-ruler"><div class="c-fill"></div>
+            <div class="c-tick" data-t="107.6"><i>1:47.6</i></div>
+            <div class="c-tick" data-t="119.6"><i>1:59.6</i></div>
+          </div>
+        </div>
+      </div>
+      <script>
+        (function () {
+          var tl = gsap.timeline({ paused: true });
+          Kobe.card(tl, { root: document.getElementById("k7-card"), slotIn: 107.6, slotOut: 119.6, filmIn: 107.6, dur: 12.8, detailsAt: 0 });
+          window.__timelines["slot-k7"] = tl;
+        })();
+      </script>
+    </template>
+  </body>
+</html>

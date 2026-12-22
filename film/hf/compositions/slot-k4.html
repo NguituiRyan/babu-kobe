@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+  <head><meta charset="UTF-8" /><!-- Footage slot K4 (film 73.0-85.0). Placeholder card until the real footage is recorded. --></head>
+  <body>
+    <template>
+      <style>#root { position: absolute; inset: 0; }</style>
+      <div id="root" data-composition-id="slot-k4" data-width="1920" data-height="1080">
+        <div class="card" id="k4-card">
+          <div class="c-frame"></div>
+          <p class="c-id">K4</p>
+          <p class="c-kicker">REAL CALL · K4 · RECORDED AFTER GO-LIVE</p>
+          <h2 class="c-title">The second call: he greets the caller by name and says what he remembers.</h2>
+          <ul class="c-beats">
+            <li data-t="73"><b>1:13.0</b><span>The greeting by name, 1.0 → 1.3×; a hairline from the town to the panel</span></li>
+            <li data-t="79"><b>1:19.0</b><span>What he recalls of the story; pan to the story map, hairline to stone 1</span></li>
+          </ul>
+          <p class="c-must">Captions say only what the take says. Retake if he doesn't use the name.</p>
+          <p class="c-here">FILM 1:13.0</p>
+          <p class="c-len">12.0 S SLOT · 1:13.0 – 1:25.0</p>
+          <div class="c-ruler"><div class="c-fill"></div>
+            <div class="c-tick" data-t="73"><i>1:13.0</i></div>
+            <div class="c-tick" data-t="79"><i>1:19.0</i></div>
+            <div class="c-tick" data-t="85"><i>1:25.0</i></div>
+          </div>
+        </div>
+      </div>
+      <script>
+        (function () {
+          var tl = gsap.timeline({ paused: true });
+          Kobe.card(tl, { root: document.getElementById("k4-card"), slotIn: 73.0, slotOut: 85.0, filmIn: 73.0, dur: 12.0, detailsAt: 0 });
+          window.__timelines["slot-k4"] = tl;
+        })();
+      </script>
+    </template>
+  </body>
+</html>

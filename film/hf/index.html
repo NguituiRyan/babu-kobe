@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="en"
+  data-composition-variables='[
+    {"id":"night","type":"color","label":"Night violet (ground)","default":"#1d1130"},
+    {"id":"ember","type":"color","label":"Ember (accent)","default":"#f2a541"},
+    {"id":"cream","type":"color","label":"Cream (text)","default":"#f6e7c8"},
+    {"id":"demoUrl","type":"string","label":"End card: demo URL","default":"⟨demo URL⟩"},
+    {"id":"phone","type":"string","label":"End card: phone number","default":"⟨phone number⟩"},
+    {"id":"repoUrl","type":"string","label":"End card: repository URL","default":"⟨repository URL⟩"}
+  ]'>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1920, height=1080" />
+    <title>Babu Kobe · demo film · animatic v2</title>
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js"></script>
+    <link rel="stylesheet" href="assets/lib/kobe.css" />
+    <script src="assets/lib/kobe.js"></script>
+    <script src="assets/captions/calls.js"></script>
+    <style>
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      html, body { width: 1920px; height: 1080px; overflow: hidden; background: #120a1c; }
+      #root { position: absolute; inset: 0; overflow: hidden; background: #120a1c; }
+      .scene { position: absolute; inset: 0; }
+      #charset { position: absolute; left: 0; top: 0; opacity: 0; pointer-events: none; white-space: nowrap; font-size: 10px; }
+      /* grain (registry grain-overlay, restyled: finite, violet-tinted) and vignette (registry vignette, 20 % / 8 %) */
+      #grain { position: absolute; inset: 0; z-index: 100; pointer-events: none; overflow: hidden; }
+      #grain .grain-texture { position: absolute; top: -50%; left: -50%; width: 200%; height: 200%;
+        background: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.65' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)'/%3E%3C/svg%3E");
+        mix-blend-mode: overlay; opacity: 0.5; }
+      #vignette { position: absolute; inset: 0; z-index: 90; pointer-events: none;
+        background: radial-gradient(ellipse at 50% 46%, rgba(18, 10, 28, 0) 52%, rgba(18, 10, 28, 1) 100%); }
+    </style>
+  </head>
+  <body>
+    <div id="root" data-composition-id="main" data-start="0" data-duration="167.667" data-width="1920" data-height="1080">
+
+      <!-- ===== picture: one host per shot or slot, in film order (z-index = order, so the incoming scene sits on top) ===== -->
+
+      <div id="world-a" class="scene" data-composition-id="world-a" data-composition-src="compositions/world-a.html"
+        data-start="0" data-duration="4.2" data-track-index="1" data-track-kind="graphics" data-width="1920" data-height="1080" data-fade="0" style="z-index:1"></div>
+      <div id="room-f" class="scene" data-composition-id="room-f" data-composition-src="compositions/room-f.html"
+        data-start="4.2" data-duration="0.7" data-track-index="1" data-track-kind="graphics" data-width="1920" data-height="1080" data-fade="0" style="z-index:2"></div>
+      <div id="slot-k1" class="scene" data-composition-id="slot-k1" data-composition-src="compositions/slot-k1.html"
+        data-start="4.9" data-duration="3.9" data-track-index="1" data-track-kind="graphics" data-width="1920" data-height="1080" data-fade="0" style="z-index:3"></div>
+      <div id="world-b" class="scene" data-composition-id="world-b" data-composition-src="compositions/world-b.html"
+        data-start="8.0" data-duration="10.0" data-track-index="1" data-track-kind="graphics" data-width="1920" data-height="1080" data-fade="0.8" style="z-index:4"></div>
+      <div id="slot-cn02" class="scene" data-composition-id="slot-cn02" data-composition-src="compositions/slot-cn02.html"
+        data-start="17.3" data-duration="3.9" data-track-index="1" data-track-kind="graphics" data-width="1920" data-height="1080" data-fade="0.6" style="z-index:5"></div>
+      <div id="standin-river-glide" class="scene" data-composition-id="standin-river-glide" data-composition-src="compositions/standin-river-glide.html"
+        data-start="20.5" data-duration="7.0" data-track-index="1" data-track-kind="graphics" data-width="1920" data-height="1080" data-fade="0.7" style="z-index:6"></div>
+      <div id="slot-k2" class="scene" data-composition-id="slot-k2" data-composition-src="compositions/slot-k2.html"
+        data-start="26.5" data-duration="12" data-track-index="1" data-track-kind="graphics" data-width="1920" data-height="1080" data-fade="0.6" style="z-index:7"></div>
+      <div id="slot-cn03" class="scene" data-composition-id="slot-cn03" data-composition-src="compositions/slot-cn03.html"
+        data-start="38.5" data-duration="1.2" data-track-index="1" data-track-kind="graphics" data-width="1920" data-height="1080" data-fade="0" style="z-index:8"></div>
+      <div id="standin-river-path" class="scene" data-composition-id="standin-river-path" data-composition-src="compositions/standin-river-path.html"
+        data-start="39.7" data-duration="4.8" data-track-index="1" data-track-kind="graphics" data-width="1920" data-height="1080" data-fade="0" style="z-index:9"></div>
+      <div id="close-a" class="scene" data-composition-id="close-a" data-composition-src="compositions/close-a.html"
+        data-start="43.5" data-duration="5.9" data-track-index="1" data-track-kind="graphics" data-width="1920" data-height="1080" data-fade="0.7" style="z-index:10"></div>
+      <div id="slot-k3" class="scene" data-composition-id="slot-k3" data-composition-src="compositions/slot-k3.html"
+        data-start="48.7" data-duration="22" data-track-index="1" data-track-kind="graphics" data-width="1920" data-height="1080" data-fade="0.6" style="z-index:11"></div>
+      <div id="slot-cn05" class="scene" data-composition-id="slot-cn05" data-composition-src="compositions/slot-cn05.html"
+        data-start="70.7" data-duration="2.3" data-track-index="1" data-track-kind="graphics" data-width="1920" data-height="1080" data-fade="0" style="z-index:12"></div>
+      <div id="slot-k4" class="scene" data-composition-id="slot-k4" data-composition-src="compositions/slot-k4.html"
+        data-start="73" data-duration="12" data-track-index="1" data-track-kind="graphics" data-width="1920" data-height="1080" data-fade="0" style="z-index:13"></div>
+      <div id="slot-k5" class="scene" data-composition-id="slot-k5" data-composition-src="compositions/slot-k5.html"
+        data-start="85" data-duration="6.8" data-track-index="1" data-track-kind="graphics" data-width="1920" data-height="1080" data-fade="0" style="z-index:14"></div>
+      <div id="room-g" class="scene" data-composition-id="room-g" data-composition-src="compositions/room-g.html"
+        data-start="91.0" data-duration="6.5" data-track-index="1" data-track-kind="graphics" data-width="1920" data-height="1080" data-fade="0.8" style="z-index:15"></div>
+      <div id="slot-k6" class="scene" data-composition-id="slot-k6" data-composition-src="compositions/slot-k6.html"
+        data-start="97.5" data-duration="8.7" data-track-index="1" data-track-kind="graphics" data-width="1920" data-height="1080" data-fade="0" style="z-index:16"></div>
+      <div id="close-b" class="scene" data-composition-id="close-b" data-composition-src="compositions/close-b.html"
+        data-start="105.5" data-duration="2.1" data-track-index="1" data-track-kind="graphics" data-width="1920" data-height="1080" data-fade="0.7" style="z-index:17"></div>
+      <div id="slot-k7" class="scene" data-composition-id="slot-k7" data-composition-src="compositions/slot-k7.html"
+        data-start="107.6" data-duration="12.8" data-track-index="1" data-track-kind="graphics" data-width="1920" data-height="1080" data-fade="0" style="z-index:18"></div>
+      <div id="standin-shell-carve" class="scene" data-composition-id="standin-shell-carve" data-composition-src="compositions/standin-shell-carve.html"
+        data-start="119.6" data-duration="5.3" data-track-index="1" data-track-kind="graphics" data-width="1920" data-height="1080" data-fade="0.8" style="z-index:19"></div>
+      <div id="slot-ck10" class="scene" data-composition-id="slot-ck10" data-composition-src="compositions/slot-ck10.html"
+        data-start="123.9" data-duration="2.5" data-track-index="1" data-track-kind="graphics" data-width="1920" data-height="1080" data-fade="0" style="z-index:20"></div>
+      <div id="standin-shell-forget" class="scene" data-composition-id="standin-shell-forget" data-composition-src="compositions/standin-shell-forget.html"
+        data-start="125.9" data-duration="3.7" data-track-index="1" data-track-kind="graphics" data-width="1920" data-height="1080" data-fade="0.5" style="z-index:21"></div>
+      <div id="world-d" class="scene" data-composition-id="world-d" data-composition-src="compositions/world-d.html"
+        data-start="128.6" data-duration="9.0" data-track-index="1" data-track-kind="graphics" data-width="1920" data-height="1080" data-fade="0.8" style="z-index:22"></div>
+      <div id="room-h" class="scene" data-composition-id="room-h" data-composition-src="compositions/room-h.html"
+        data-start="137.6" data-duration="3.2" data-track-index="1" data-track-kind="graphics" data-width="1920" data-height="1080" data-fade="0" style="z-index:23"></div>
+      <div id="diagram" class="scene" data-composition-id="diagram" data-composition-src="compositions/diagram.html"
+        data-start="140.4" data-duration="19.7" data-track-index="1" data-track-kind="graphics" data-width="1920" data-height="1080" data-fade="0.4" style="z-index:24"></div>
+      <div id="world-e" class="scene" data-composition-id="world-e" data-composition-src="compositions/world-e.html"
+        data-start="159.3" data-duration="8.367" data-track-index="1" data-track-kind="graphics" data-width="1920" data-height="1080" data-fade="0.8" style="z-index:25"></div>
+
+      <!-- ===== overlays: ember leaks, lower-thirds and type, captions ===== -->
+      <div id="leaks" class="scene" data-composition-id="leaks" data-composition-src="compositions/leaks.html"
+        data-start="0" data-duration="167.667" data-track-index="2" data-track-kind="graphics" data-width="1920" data-height="1080" style="z-index:40"></div>
+      <div id="overlays" class="scene" data-composition-id="overlays" data-composition-src="compositions/overlays.html"
+        data-start="0" data-duration="167.667" data-track-index="3" data-track-kind="graphics" data-width="1920" data-height="1080" style="z-index:50"></div>
+      <div id="captions" class="scene" data-composition-id="captions" data-composition-src="compositions/captions.html"
+        data-start="0" data-duration="167.667" data-track-index="4" data-track-kind="captions" data-width="1920" data-height="1080" style="z-index:60"></div>
+
+      <!-- ===== sound: the narration at its starts (the cloud render lays film/audio/mix.wav over the joined picture instead) ===== -->
+      <audio id="n01" class="clip" src="assets/audio/narration/01-call-and-answer.wav" data-start="8.0" data-duration="8.832" data-track-index="10" data-volume="1"></audio>
+      <audio id="n02" class="clip" src="assets/audio/narration/02-in-the-story.wav" data-start="17.3" data-duration="2.709" data-track-index="10" data-volume="1"></audio>
+      <audio id="n03" class="clip" src="assets/audio/narration/03-choice.wav" data-start="38.5" data-duration="3.413" data-track-index="10" data-volume="1"></audio>
+      <audio id="n04" class="clip" src="assets/audio/narration/04-town.wav" data-start="43.5" data-duration="4.779" data-track-index="10" data-volume="1"></audio>
+      <audio id="n05" class="clip" src="assets/audio/narration/05-call-again.wav" data-start="70.7" data-duration="1.771" data-track-index="10" data-volume="1"></audio>
+      <audio id="n06" class="clip" src="assets/audio/narration/06-promise.wav" data-start="92.5" data-duration="1.536" data-track-index="10" data-volume="1"></audio>
+      <audio id="n07" class="clip" src="assets/audio/narration/07-character.wav" data-start="105.5" data-duration="1.557" data-track-index="10" data-volume="1"></audio>
+      <audio id="n08" class="clip" src="assets/audio/narration/08-privacy.wav" data-start="119.6" data-duration="7.552" data-track-index="10" data-volume="1"></audio>
+      <audio id="n09" class="clip" src="assets/audio/narration/09-why.wav" data-start="128.6" data-duration="11.221" data-track-index="10" data-volume="1"></audio>
+      <audio id="n10" class="clip" src="assets/audio/narration/10-how-built.wav" data-start="140.4" data-duration="18.432" data-track-index="10" data-volume="1"></audio>
+      <audio id="n11" class="clip" src="assets/audio/narration/11-close.wav" data-start="159.3" data-duration="3.349" data-track-index="10" data-volume="1"></audio>
+
+      <!-- ===== finish: vignette and grain over everything ===== -->
+      <div id="vignette"></div>
+      <div id="grain"><div class="grain-texture" id="grain-tex"></div></div>
+
+      <!-- every glyph the film uses, in each face, so the bundled fonts are complete in every part -->
+      <div id="charset" aria-hidden="true">
+        <span style="font-family:'EB Garamond';font-weight:400">ABCDEFGHIJKLMNOPQRSTUVWXYZ abcdefghijklmnopqrstuvwxyz 0123456789 .,:;!?'’“”"()·–—…→⟨⟩×%/</span>
+        <span style="font-family:'EB Garamond';font-weight:400;font-style:italic">ABCDEFGHIJKLMNOPQRSTUVWXYZ abcdefghijklmnopqrstuvwxyz 0123456789 .,:;!?'’“”"()·–—…→⟨⟩×%/</span>
+        <span style="font-family:'EB Garamond';font-weight:700">ABCDEFGHIJKLMNOPQRSTUVWXYZ abcdefghijklmnopqrstuvwxyz 0123456789 .,:;!?'’“”"()·–—…→⟨⟩×%/</span>
+        <span style="font-family:'EB Garamond';font-weight:700;font-style:italic">ABCDEFGHIJKLMNOPQRSTUVWXYZ abcdefghijklmnopqrstuvwxyz 0123456789 .,:;!?'’“”"()·–—…→⟨⟩×%/</span>
+        <span style="font-family:'Nunito';font-weight:400">ABCDEFGHIJKLMNOPQRSTUVWXYZ abcdefghijklmnopqrstuvwxyz 0123456789 .,:;!?'’“”"()·–—…→⟨⟩×%/⇄_</span>
+        <span style="font-family:'Nunito';font-weight:600">ABCDEFGHIJKLMNOPQRSTUVWXYZ abcdefghijklmnopqrstuvwxyz 0123456789 .,:;!?'’“”"()·–—…→⟨⟩×%/⇄_</span>
+        <span style="font-family:'Nunito';font-weight:700">ABCDEFGHIJKLMNOPQRSTUVWXYZ abcdefghijklmnopqrstuvwxyz 0123456789 .,:;!?'’“”"()·–—…→⟨⟩×%/⇄_</span>
+        <span style="font-family:'Nunito';font-weight:700;font-style:italic">ABCDEFGHIJKLMNOPQRSTUVWXYZ abcdefghijklmnopqrstuvwxyz 0123456789 .,:;!?'’“”"()·–—…→⟨⟩×%/⇄_</span>
+        <span style="font-family:'Nunito';font-weight:800">ABCDEFGHIJKLMNOPQRSTUVWXYZ abcdefghijklmnopqrstuvwxyz 0123456789 .,:;!?'’“”"()·–—…→⟨⟩×%/⇄_</span>
+        <span style="font-family:'IBM Plex Mono';font-weight:400">ABCDEFGHIJKLMNOPQRSTUVWXYZ abcdefghijklmnopqrstuvwxyz 0123456789 .,:;!?'"()[]{}&lt;&gt;=&amp;|_/*+-·–—…→</span>
+        <span style="font-family:'IBM Plex Mono';font-weight:600">ABCDEFGHIJKLMNOPQRSTUVWXYZ abcdefghijklmnopqrstuvwxyz 0123456789 .,:;!?'"()[]{}&lt;&gt;=&amp;|_/*+-·–—…→</span>
+      </div>
+    </div>
+    <script>
+      (function () {
+        var D = 167.667;
+        var tl = gsap.timeline({ paused: true });
+        // grain: a new grain position every 2 frames, seeded (replaces the registry's infinite CSS loop)
+        var r = Kobe.rng(2024), pos = [];
+        for (var i = 0; i < 64; i++) pos.push([Math.round((r() - 0.5) * 30), Math.round((r() - 0.5) * 30)]);
+        // vignette strength by section: 20 % over 3D and cards, 8 % over the real page (the K-slot cards stand in for the page)
+        var page = [[4.9, 8.0], [17.3, 20.5], [26.5, 38.5], [38.5, 39.7], [48.7, 70.7], [70.7, 73.0], [73.0, 91.0], [97.5, 105.5], [107.6, 119.6], [123.9, 125.9]];
+        var grain = document.getElementById("grain-tex"), vig = document.getElementById("vignette");
+        Kobe.drive(tl, D, function (t) {
+          var p = pos[Math.floor(t * 15) % 64];
+          grain.style.transform = "translate(" + p[0] + "%," + p[1] + "%)";
+          var onPage = page.some(function (s) { return t >= s[0] && t < s[1]; });
+          grain.style.opacity = onPage ? 0.3 : 0.5;
+          vig.style.opacity = onPage ? 0.32 : 0.8;
+        });
+        // dissolves: a host with data-fade fades in over its first data-fade seconds (the outgoing scene holds underneath)
+        document.querySelectorAll(".scene[data-fade]").forEach(function (h) {
+          var f = Number(h.getAttribute("data-fade")), s = Number(h.getAttribute("data-start"));
+          if (f > 0) tl.fromTo(h, { opacity: 0 }, { opacity: 1, duration: f, ease: "sine.inOut", immediateRender: false }, s);
+        });
+        window.__timelines["main"] = tl;
+      })();
+    </script>
+  </body>
+</html>

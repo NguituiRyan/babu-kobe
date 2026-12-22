@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+  <head><meta charset="UTF-8" /><!-- Shot 16 (film 43.5-48.7, +0.7 s tail): Kobe close (kit C stand-in, S1-C), 85 mm, a 2 % push on his eye; one blink at 46.0.
+    The riddle ritual over him on N04: Kitendawili! / Tega! on "Riddles have their own rules", Nipe mji! on "give the riddler a town". --></head>
+  <body>
+    <template>
+      <style>
+        #root { position: absolute; inset: 0; overflow: hidden; background: #1d1130; }
+        #ca-stage { position: absolute; inset: 0; }
+        #ca-type { position: absolute; inset: 0; z-index: 30; }
+        #ca-kit { left: 130px; top: 120px; font-size: 200px; }
+        #ca-kit-en { left: 146px; top: 334px; }
+        #ca-tega { right: 170px; top: 700px; font-size: 200px; }
+        #ca-tega-en { right: 176px; top: 914px; text-align: right; }
+        #ca-nipe { left: 130px; top: 120px; font-size: 200px; }
+        #ca-nipe-en { left: 146px; top: 334px; }
+      </style>
+      <div id="root" data-composition-id="close-a" data-width="1920" data-height="1080">
+        <div id="ca-stage"></div>
+        <div id="ca-type">
+          <h2 class="ritual call" id="ca-kit" aria-label="Kitendawili!"><span>K</span><span>i</span><span>t</span><span>e</span><span>n</span><span>d</span><span>a</span><span>w</span><span>i</span><span>l</span><span>i</span><span>!</span></h2>
+          <p class="gloss" id="ca-kit-en">A riddle!</p>
+          <h2 class="ritual answer" id="ca-tega" aria-label="Tega!"><span>T</span><span>e</span><span>g</span><span>a</span><span>!</span></h2>
+          <p class="gloss" id="ca-tega-en">Set it!</p>
+          <h2 class="ritual call" id="ca-nipe" aria-label="Nipe mji!"><span>N</span><span>i</span><span>p</span><span>e</span> <span>m</span><span>j</span><span>i</span><span>!</span></h2>
+          <p class="gloss" id="ca-nipe-en">Give me a town!</p>
+        </div>
+      </div>
+      <script>
+        (function () {
+          var K = window.Kobe, T0 = 43.5;
+          var KC = K.kobeClose(document.getElementById("ca-stage"), { prefix: "ca", seed: 5 });
+          var layers = [{ div: KC.layers.bg.div, depth: 0.1 }, { div: KC.layers.bokeh.div, depth: 0.25 }, { div: KC.layers.kobe.div, depth: 1 }];
+          var tl = gsap.timeline({ paused: true });
+          function letters(sel, at, gap) {
+            document.querySelectorAll(sel + " span").forEach(function (s, i) {
+              tl.fromTo(s, { opacity: 0, filter: "blur(10px)", scale: 1.08 }, { opacity: 1, filter: "blur(0px)", scale: 1, duration: 0.26, ease: "expo.out" }, at + i * gap);
+            });
+          }
+          function gloss(sel, at) { tl.fromTo(sel, { opacity: 0, filter: "blur(6px)" }, { opacity: 0.88, filter: "blur(0px)", duration: 0.2, ease: "power4.out" }, at); }
+          function out(sels, at) { tl.to(sels, { opacity: 0, filter: "blur(8px)", duration: 0.2, ease: "power2.in", stagger: 0.04 }, at); }
+          letters("#ca-kit", 43.58 - T0, 0.04); gloss("#ca-kit-en", 44.0 - T0);
+          letters("#ca-tega", 44.42 - T0, 0.05); gloss("#ca-tega-en", 44.72 - T0);
+          out(["#ca-kit", "#ca-kit-en", "#ca-tega", "#ca-tega-en"], 46.55 - T0);
+          letters("#ca-nipe", 47.2 - T0, 0.045); gloss("#ca-nipe-en", 47.6 - T0);
+          K.drive(tl, 5.9, function (t) {
+            K.multiplane(layers, { zoom: K.seg(t, 0, 5.9, 1, 1.02, "power1.inOut"), x: 0, y: 0, ox: 686, oy: 665 });
+            var b = t - (46.0 - T0), blink = b > 0 && b < 0.2 ? Math.sin(b / 0.2 * Math.PI) : 0; // kobe-acting.json: blink 46.0
+            KC.draw(t + T0, { blink: blink });
+          });
+          window.__timelines["close-a"] = tl;
+        })();
+      </script>
+    </template>
+  </body>
+</html>

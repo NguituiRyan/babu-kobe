@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <!-- Shots 01-03 (film 0.0-4.2): Kobe's world at dusk, S1-A. Kit W layers (drawn fallback until the kit stills land).
+         The real K1 call audio plays over it; "Paukwa!" lands in the open sky at 3.4. -->
+  </head>
+  <body>
+    <template>
+      <style>
+        #root { position: absolute; inset: 0; overflow: hidden; background: #1d1130; }
+        #wa-stage { position: absolute; inset: 0; }
+        #wa-type { position: absolute; inset: 0; z-index: 30; }
+        #wa-paukwa {
+          position: absolute; left: 150px; top: 232px; margin: 0;
+          font-family: "EB Garamond", serif; font-style: italic; font-weight: 700;
+          font-size: 220px; line-height: 1; letter-spacing: -0.01em; color: #f2a541;
+          text-shadow: 0 0 28px rgba(232, 116, 59, 0.55), 0 0 90px rgba(232, 116, 59, 0.28);
+          white-space: nowrap;
+        }
+        #wa-paukwa span { display: inline-block; }
+        #wa-paukwa-en {
+          position: absolute; left: 166px; top: 478px; margin: 0;
+          font-family: "Nunito", sans-serif; font-weight: 700; font-size: 40px; color: #f6e7c8; opacity: 0.88;
+          letter-spacing: 0.01em;
+        }
+        #wa-dip { position: absolute; inset: 0; z-index: 40; background: #120a1c; opacity: 0; }
+      </style>
+      <div id="root" data-composition-id="world-a" data-width="1920" data-height="1080">
+        <div id="wa-stage"></div>
+        <div id="wa-type">
+          <h2 id="wa-paukwa" aria-label="Paukwa!"><span>P</span><span>a</span><span>u</span><span>k</span><span>w</span><span>a</span><span>!</span></h2>
+          <p id="wa-paukwa-en">A story!</p>
+        </div>
+        <div id="wa-dip"></div>
+      </div>
+      <script>
+        (function () {
+          var K = window.Kobe;
+          var stage = document.getElementById("wa-stage");
+          var W = K.worldW(stage, { prefix: "wa", grade: "dusk", seed: 3 });
+          var Ly = W.layers;
+          var layers = [
+            { div: Ly.sky.div, depth: 0 }, { div: Ly.stars.div, depth: 0 }, { div: Ly.far.div, depth: 0.12 },
+            { div: Ly.tree.div, depth: 0.35 }, { div: Ly.ground.div, depth: 0.5 }, { div: Ly.fire.div, depth: 0.55 },
+            { div: Ly.kobe.div, depth: 0.55 }, { div: Ly.near.div, depth: 1 },
+          ];
+          var tl = gsap.timeline({ paused: true });
+          // camera: dolly-in 0.5 m over 4.2 s (near 1.00 -> 1.12, Kobe 1.07, baobab 1.05, sky 1.02), toward Kobe and the fire.
+          // Acting (kobe-acting.json: lift 1.6). The fire swells with his voice on "Paukwa!" (keyed to the call audio's level once the take exists).
+          function render(t) {
+            K.multiplane(layers, { zoom: K.seg(t, 0, 4.2, 1, 1.12, "power2.inOut"), x: 0, y: 0, ox: 1120, oy: 900 });
+            var swell = K.seg(t, 3.4, 0.25, 0, 0.35, "power2.out") - K.seg(t, 3.65, 0.55, 0, 0.23, "sine.inOut");
+            W.draw(t, { lift: K.seg(t, 1.6, 0.8, 0, 1, "power2.inOut"), swell: swell, stars: 1 });
+          }
+          // dip cut at 1.4: three frames darkened 40 % (the rest of the greeting is cut here, and heard uncut in K6)
+          tl.set("#wa-dip", { opacity: 0.4 }, 1.3);
+          tl.set("#wa-dip", { opacity: 0 }, 1.4);
+          // "Paukwa!" lands per letter across the open sky
+          var letters = document.querySelectorAll("#wa-paukwa span");
+          letters.forEach(function (s, i) {
+            tl.fromTo(s, { opacity: 0, filter: "blur(10px)", scale: 1.08 },
+              { opacity: 1, filter: "blur(0px)", scale: 1, duration: 0.24, ease: "expo.out" }, 3.4 + i * 0.045);
+          });
+          tl.fromTo("#wa-paukwa-en", { opacity: 0, filter: "blur(6px)" }, { opacity: 0.88, filter: "blur(0px)", duration: 0.2, ease: "power4.out" }, 3.72);
+          K.drive(tl, 4.4, render);
+          window.__timelines["world-a"] = tl;
+        })();
+      </script>
+    </template>
+  </body>
+</html>

@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+  <head><meta charset="UTF-8" /><!-- Shots 40-42 (film 159.3-167.667): Kobe's world at night (kit W `night`, S1-E), a 3 % pull-back.
+    The end title on N11; Kobe withdraws into his shell at 164.1 (kobe-acting.json) over the real K8 goodnight (audio slot 163.2-166.2);
+    end-card lines from 164.0. Placeholders are filled from SUBMISSION.md at go-live. --></head>
+  <body>
+    <template>
+      <style>
+        #root { position: absolute; inset: 0; overflow: hidden; background: #1d1130; }
+        #we-stage { position: absolute; inset: 0; }
+        #we-type { position: absolute; inset: 0; z-index: 30; }
+        #we-title { position: absolute; left: 146px; top: 150px; margin: 0; font-family: "EB Garamond", serif; font-weight: 700; font-size: 150px; line-height: 1; color: #f2a541; white-space: nowrap;
+          text-shadow: 0 0 40px rgba(232, 116, 59, 0.35); }
+        #we-sub { position: absolute; left: 152px; top: 330px; margin: 0; font-family: "Nunito", sans-serif; font-weight: 700; font-size: 40px; color: #f6e7c8; white-space: nowrap; }
+        .we-line { position: absolute; left: 152px; margin: 0; font-family: "Nunito", sans-serif; white-space: nowrap; }
+        .we-line b { font-weight: 800; }
+        #we-links { top: 446px; font-weight: 700; font-size: 34px; color: #f6e7c8; }
+        #we-links .sep { margin: 0 16px; color: #b9a7c9; opacity: 0.7; }
+        #we-who { top: 512px; font-weight: 700; font-size: 28px; color: #b9a7c9; }
+        #we-rytrix { top: 556px; font-weight: 700; font-size: 28px; color: #b9a7c9; }
+        #we-rytrix b { color: #f6e7c8; }
+      </style>
+      <div id="root" data-composition-id="world-e" data-width="1920" data-height="1080">
+        <div id="we-stage"></div>
+        <div id="we-type">
+          <h1 id="we-title" aria-label="Babu Kobe"><span>B</span><span>a</span><span>b</span><span>u</span> <span>K</span><span>o</span><span>b</span><span>e</span></h1>
+          <p id="we-sub"><span class="word">Call</span> <span class="word">him</span> <span class="word">tonight,</span> <span class="word">and</span> <span class="word">bring</span> <span class="word">a</span> <span class="word">town</span> <span class="word">to</span> <span class="word">give.</span></p>
+          <p class="we-line" id="we-links"><span class="lk" id="we-demo"><b>Demo</b> ⟨demo URL⟩</span><span class="sep lk">·</span><span class="lk" id="we-call"><b>Call</b> ⟨phone number⟩</span><span class="sep lk">·</span><span class="lk" id="we-code"><b>Code</b> ⟨repository URL⟩</span></p>
+          <p class="we-line" id="we-who">Ryan Nguitui · Nairobi</p>
+          <p class="we-line" id="we-rytrix"><b>Built by Rytrix</b> · rytrix.co.ke</p>
+        </div>
+      </div>
+      <script>
+        (function () {
+          var K = window.Kobe, T0 = 159.3;
+          var W = K.worldW(document.getElementById("we-stage"), { prefix: "we", grade: "night", seed: 3 });
+          var Ly = W.layers;
+          var layers = [
+            { div: Ly.sky.div, depth: 0 }, { div: Ly.stars.div, depth: 0 }, { div: Ly.far.div, depth: 0.12 },
+            { div: Ly.tree.div, depth: 0.35 }, { div: Ly.ground.div, depth: 0.5 }, { div: Ly.fire.div, depth: 0.55 },
+            { div: Ly.kobe.div, depth: 0.55 }, { div: Ly.near.div, depth: 1 },
+          ];
+          var tl = gsap.timeline({ paused: true });
+          // the end title: per letter, 0.08 s apart, from a soft blur (EB Garamond Bold roman, ember), then dead still
+          document.querySelectorAll("#we-title span").forEach(function (s, i) {
+            tl.fromTo(s, { opacity: 0, filter: "blur(8px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.5, ease: "power3.out" }, 159.36 - T0 + i * 0.08);
+          });
+          document.querySelectorAll("#we-sub .word").forEach(function (w, i) {
+            tl.fromTo(w, { opacity: 0, filter: "blur(6px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.3, ease: "power4.out" }, 160.6 - T0 + i * 0.2);
+          });
+          // end-card lines from 164.0: the three links one after another, then who and the credit
+          document.querySelectorAll("#we-links .lk").forEach(function (w, i) {
+            tl.fromTo(w, { opacity: 0, filter: "blur(6px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.35, ease: "power3.out" }, 164.0 - T0 + i * 0.14);
+          });
+          tl.fromTo("#we-who", { opacity: 0 }, { opacity: 1, duration: 0.5, ease: "power2.out" }, 164.9 - T0);
+          tl.fromTo("#we-rytrix", { opacity: 0 }, { opacity: 1, duration: 0.5, ease: "power2.out" }, 165.25 - T0);
+          K.drive(tl, 8.367, function (t) {
+            K.multiplane(layers, { zoom: K.seg(t, -0.8, 9.2, 1.06, 1.03, "power1.out"), x: 0, y: 0, ox: 1215, oy: 900 });
+            W.draw(t + T0, { stars: 1, withdraw: K.seg(t, 164.1 - T0, 1.2, 0, 1, "power2.inOut") });
+          });
+          window.__timelines["world-e"] = tl;
+        })();
+      </script>
+    </template>
+  </body>
+</html>
