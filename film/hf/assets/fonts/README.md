@@ -1,3 +1,3 @@
 # Fonts
 
-The film uses **EB Garamond** (400, 400 italic, 700, 700 italic) and **Nunito** (400–800), both bundled with HyperFrames 0.10.60 and resolved by name at render time; no font files are shipped here. Both are under the SIL Open Font License 1.1: `OFL-eb-garamond.txt` is EB Garamond's licence; Nunito's OFL text is not on this machine (it is the same OFL 1.1, copyright The Nunito Project Authors) and is added at hand-off. IBM Plex Mono (the code card and tool chips) is bundled with HyperFrames too (OFL 1.1).
+No font files are shipped here. The film uses only the faces HyperFrames 0.10.60 bundles and embeds at render time: EB Garamond 400/700, Nunito 400/700/900 and IBM Plex Mono 400/700, all upright (no italics: `assets/lib/kobe.css` turns font synthesis off). The licence line is in `film/hf/LICENSES.md`. `OFL-eb-garamond.txt` is the SIL OFL 1.1 text as HyperFrames ships it with its presets.

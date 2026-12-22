@@ -13,7 +13,7 @@
         #wb-answer { right: 170px; top: 760px; font-size: 140px; }
         #wb-title { left: 146px; top: 250px; font-size: 160px; letter-spacing: -0.005em; }
         #wb-sub { left: 154px; top: 440px; font-family: "Nunito", sans-serif; font-weight: 700; font-size: 40px; color: #f6e7c8; }
-        #wb-sw { left: 154px; top: 528px; font-family: "EB Garamond", serif; font-style: italic; font-weight: 400; font-size: 54px; color: #f2a541; }
+        #wb-sw { left: 154px; top: 528px; font-family: "EB Garamond", serif; font-style: normal; font-weight: 400; letter-spacing: 0.03em; font-size: 54px; color: #f2a541; }
         #wb-en { left: 156px; top: 598px; font-family: "Nunito", sans-serif; font-weight: 700; font-size: 30px; color: #f6e7c8; opacity: 0.85; }
         #wb-sw .dot, #wb-en .dot { display: inline-block; margin: 0 18px; opacity: 0.6; }
       </style>
@@ -49,7 +49,7 @@
               tl.to(w, { opacity: 0, filter: "blur(6px)", duration: 0.18, ease: "power2.in" }, at + i * 0.05);
             });
           }
-          // "a call" lands upper left in ember italic on its word; "and an answer" lower right in cream roman on its words
+          // "a call" lands upper left in ember Garamond Bold on its word; "and an answer" lower right in cream Garamond Regular on its words
           inWords("#wb-call .word", 9.78 - T0, 0.12);
           inWords("#wb-answer .word", 10.26 - T0, 0.1);
           outWords("#wb-call .word", 11.28 - T0);
