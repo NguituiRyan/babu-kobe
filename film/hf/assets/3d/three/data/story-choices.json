@@ -1,0 +1,8 @@
+{
+  "_read_me": "PLACEHOLDER until go-live. Fill 'choices' by hand from the story map in the RECORDED calls only (chapter id -> option value, e.g. {\"quiet-river\": \"forest\"}), then set 'set_from_takes' to true. A choice nobody made is never lit. While set_from_takes is false, scene S3 lights 'preview' instead and stamps PLACEHOLDER on the frame, so the film can't ship with an invented choice.",
+  "set_from_takes": false,
+  "choices": {},
+  "preview": {"quiet-river": "forest"},
+  "filled_by": null,
+  "from_take": null
+}

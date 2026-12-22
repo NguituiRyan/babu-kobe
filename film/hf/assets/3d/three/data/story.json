@@ -1,0 +1,19 @@
+{
+  "source": "twilio-npc/src/content/story.json (chapter ids, English titles, fork keys and option labels, copied as written)",
+  "title": "Kobe and the Sleeping Spring",
+  "chapters": [
+    {"id": "quiet-river", "n": 1, "title": "The River Goes Quiet", "choice": {"key": "path", "options": [
+      {"value": "forest", "label": "go through the Whispering Forest", "place": "the Whispering Forest"},
+      {"value": "riverbed", "label": "go along the dry riverbed", "place": "the dry riverbed"}]}},
+    {"id": "the-way", "n": 2, "title": "The Way to the Mountain", "choice": {"key": "fisi", "options": [
+      {"value": "find", "label": "go back together and find Fisi"},
+      {"value": "trail", "label": "leave a trail of maize and keep walking"}]}},
+    {"id": "mountain-of-mist", "n": 3, "title": "The Mountain of Mist", "choice": {"key": "stone", "options": [
+      {"value": "ndovu", "label": "fetch Ndovu the elephant"},
+      {"value": "dig", "label": "dig around it slowly, the tortoise way"}]}},
+    {"id": "stone-and-spring", "n": 4, "title": "The Stone and the Spring", "choice": {"key": "pimbi", "options": [
+      {"value": "help", "label": "help the Pimbi family move first"},
+      {"value": "now", "label": "let the water go now"}]}},
+    {"id": "river-sings", "n": 5, "title": "The River Sings Again", "choice": null}
+  ]
+}

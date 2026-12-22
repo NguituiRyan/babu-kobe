@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <!-- Shot 30 (film 119.6, 4.3 s + 1.0 s tail): S4 Kobe's shell; one ember mark per filled memory field carves 0.3-1.6 (field names ride their scutes); surname, school, address try to carve from 1.8 and crumble to sand at 2.8.
+         3D artist. three.js r187 vendored in assets/3d/three/vendor (MIT, LICENSE beside it); scene code in assets/3d/three/shell.js.
+         Deterministic: the scene is drawn only from this composition's timeline time (a GSAP clock tween), seeded noise, no clock. -->
+  </head>
+  <body>
+    <template>
+      <style>
+        #sc-root { position: absolute; inset: 0; overflow: hidden; background: #1d1130; }
+        #sc-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+      </style>
+      <div id="sc-root" data-composition-id="3d-shell-carve" data-width="1920" data-height="1080" data-duration="5.3">
+        <canvas id="sc-canvas" width="1920" height="1080"></canvas>
+      </div>
+      <script>
+        (function () {
+          var ID = "3d-shell-carve", DUR = 5.3;
+          var base = (location.pathname.indexOf("/compositions/") >= 0 ? "../" : "") + "assets/3d/three/";
+          window.__hf = window.__hf || {};
+          window.__hf.buildReady = window.__hf.buildReady || {};
+          window.__hf.buildReady[ID] = import(new URL(base + "shell.js", document.baseURI).href)
+            .then(function (m) { return m.build(document.getElementById("sc-canvas"), { mode: "carve", base: new URL(base, document.baseURI).href }); })
+            .then(function (scene) {
+              var tl = gsap.timeline({ paused: true }), clock = { t: 0 };
+              tl.fromTo(clock, { t: 0 }, { t: DUR, duration: DUR, ease: "none", onUpdate: function () { scene.render(clock.t); } }, 0);
+              scene.render(0);
+              window.__timelines["3d-shell-carve"] = tl;
+              if (window.__hfForceTimelineRebind) window.__hfForceTimelineRebind();
+            });
+        })();
+      </script>
+    </template>
+  </body>
+</html>

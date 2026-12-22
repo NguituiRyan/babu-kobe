@@ -1,0 +1,16 @@
+{
+  "_read_me": "PLACEHOLDER until go-live. Copy by hand from the real memory panel ('Babu Kobe remembers you') at the end of call 2: only fields that were filled, values exactly as shown (null = leave the field out). Then set 'set_from_takes' to true. While it is false, scene S4 carves 'preview' (the storyboard's planned values; unknown numbers show as a dash) and stamps PLACEHOLDER on the frame.",
+  "set_from_takes": false,
+  "fields": {"Name": null, "Language": null, "Towns he won from you": null, "Story": null, "Calls": null, "Riddles": null, "Something you told him": null},
+  "preview": {"Name": "Amani", "Language": "English", "Towns he won from you": "Kisumu", "Story": "the forest", "Calls": null, "Riddles": null},
+  "never_asked": ["surname", "school", "address"],
+  "retention_days": 60,
+  "sources": {
+    "fields": "twilio-npc/public/index.html memory panel; README.md 'Memory and privacy'",
+    "never_asked": "README.md: he never asks for a surname, school, address or phone number",
+    "retention_days": "twilio-npc/src/config.ts MEMORY_RETENTION_DAYS (default 60)",
+    "forget_words": "twilio-npc/web/app.ts: 'He has let it all float away down the river.'"
+  },
+  "filled_by": null,
+  "from_take": null
+}

@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <!-- Shot 10 (film 20.5, 6.0 s + 1.0 s tail): S3 the story river, a low 35 mm glide along the river from the baobab; the shimmer fades from 4.0 ('...stopped singing').
+         3D artist. three.js r187 vendored in assets/3d/three/vendor (MIT, LICENSE beside it); scene code in assets/3d/three/river.js.
+         Deterministic: the scene is drawn only from this composition's timeline time (a GSAP clock tween), seeded noise, no clock. -->
+  </head>
+  <body>
+    <template>
+      <style>
+        #rg-root { position: absolute; inset: 0; overflow: hidden; background: #1d1130; }
+        #rg-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+      </style>
+      <div id="rg-root" data-composition-id="3d-river-glide" data-width="1920" data-height="1080" data-duration="7.0">
+        <canvas id="rg-canvas" width="1920" height="1080"></canvas>
+      </div>
+      <script>
+        (function () {
+          var ID = "3d-river-glide", DUR = 7.0;
+          var base = (location.pathname.indexOf("/compositions/") >= 0 ? "../" : "") + "assets/3d/three/";
+          window.__hf = window.__hf || {};
+          window.__hf.buildReady = window.__hf.buildReady || {};
+          window.__hf.buildReady[ID] = import(new URL(base + "river.js", document.baseURI).href)
+            .then(function (m) { return m.build(document.getElementById("rg-canvas"), { shot: "glide", base: new URL(base, document.baseURI).href }); })
+            .then(function (scene) {
+              var tl = gsap.timeline({ paused: true }), clock = { t: 0 };
+              tl.fromTo(clock, { t: 0 }, { t: DUR, duration: DUR, ease: "none", onUpdate: function () { scene.render(clock.t); } }, 0);
+              scene.render(0);
+              window.__timelines["3d-river-glide"] = tl;
+              if (window.__hfForceTimelineRebind) window.__hfForceTimelineRebind();
+            });
+        })();
+      </script>
+    </template>
+  </body>
+</html>

@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <!-- Shot 15 (film 39.7, 3.8 s + 1.0 s tail): S3 from straight above stone 1 (centred, about 200 px across) the camera cranes to a 55 deg oblique; the ember path of the caller's choice draws 0.4-3.0; stone 1 settles by 0.1. Labels: the chosen place rides the path, chapters 2-5 by their stones.
+         3D artist. three.js r187 vendored in assets/3d/three/vendor (MIT, LICENSE beside it); scene code in assets/3d/three/river.js.
+         Deterministic: the scene is drawn only from this composition's timeline time (a GSAP clock tween), seeded noise, no clock. -->
+  </head>
+  <body>
+    <template>
+      <style>
+        #rp-root { position: absolute; inset: 0; overflow: hidden; background: #1d1130; }
+        #rp-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+      </style>
+      <div id="rp-root" data-composition-id="3d-river-path" data-width="1920" data-height="1080" data-duration="4.8">
+        <canvas id="rp-canvas" width="1920" height="1080"></canvas>
+      </div>
+      <script>
+        (function () {
+          var ID = "3d-river-path", DUR = 4.8;
+          var base = (location.pathname.indexOf("/compositions/") >= 0 ? "../" : "") + "assets/3d/three/";
+          window.__hf = window.__hf || {};
+          window.__hf.buildReady = window.__hf.buildReady || {};
+          window.__hf.buildReady[ID] = import(new URL(base + "river.js", document.baseURI).href)
+            .then(function (m) { return m.build(document.getElementById("rp-canvas"), { shot: "path", base: new URL(base, document.baseURI).href }); })
+            .then(function (scene) {
+              var tl = gsap.timeline({ paused: true }), clock = { t: 0 };
+              tl.fromTo(clock, { t: 0 }, { t: DUR, duration: DUR, ease: "none", onUpdate: function () { scene.render(clock.t); } }, 0);
+              scene.render(0);
+              window.__timelines["3d-river-path"] = tl;
+              if (window.__hfForceTimelineRebind) window.__hfForceTimelineRebind();
+            });
+        })();
+      </script>
+    </template>
+  </body>
+</html>
