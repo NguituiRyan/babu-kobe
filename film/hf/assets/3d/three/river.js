@@ -170,7 +170,7 @@ export async function build(canvas, opts = {}) {
     if (place) pathLabel = track(place.place, new THREE.Vector3(), { size: 44, style: "italic", weight: 400, family: SERIF, color: PAL.cream, glow: "rgba(232,116,59,0.6)", dx: 0, dy: -54, center: true });
     story.chapters.slice(1).forEach((ch, i) => { const p = stones[i + 1].clone(); p.y += 0.4; chLabels.push(track(`${ch.n} · ${ch.title}`, p, { size: 24, weight: 600, family: SANS, color: PAL.cream, dx: 26, dy: -12 })); });
   }
-  if (!real) post.hudText("PLACEHOLDER · the lit path is set from the real call after go-live", W - 40, 36, { size: 22, weight: 700, family: SANS, color: PAL.cream, opacity: 0.85, align: "right" });
+  if (!real && shot === "path") post.hudText("PLACEHOLDER · the lit path is set from the real call after go-live", W - 40, 36, { size: 22, weight: 700, family: SANS, color: PAL.cream, opacity: 0.85, align: "right" });
   const v = new THREE.Vector3();
   function placeHud(it, alpha) {
     v.copy(it.p).project(camera); const x = (v.x * 0.5 + 0.5) * W, y = (1 - (v.y * 0.5 + 0.5)) * H, g = it.m.geometry.parameters;

@@ -27,7 +27,7 @@
               var tl = gsap.timeline({ paused: true }), clock = { t: 0 };
               tl.fromTo(clock, { t: 0 }, { t: DUR, duration: DUR, ease: "none", onUpdate: function () { scene.render(clock.t); } }, 0);
               scene.render(0);
-              window.__timelines["3d-river-path"] = tl;
+              window.__timelines = window.__timelines || {}; window.__timelines["3d-river-path"] = tl;
               if (window.__hfForceTimelineRebind) window.__hfForceTimelineRebind();
             });
         })();
