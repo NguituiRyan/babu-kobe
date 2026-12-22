@@ -97,7 +97,20 @@ export const isToolName = (n: string): n is ToolName => n in S;
 // ------------------------------------------------------------------ helpers
 
 const FIRST_NAME = /^[\p{L}][\p{L}'-]{0,19}$/u;
-const NOT_NAMES = new Set(["yes", "no", "ndiyo", "hapana", "hello", "hi", "jambo", "sasa", "mambo", "okay", "ok", "kobe", "babu", "riddle", "story", "hadithi", "kitendawili", "tega", "pakawa", "paukwa", "the", "a", "my", "is", "name", "jina"]);
+// Words that turn up where a name would ("Call me now", "I'm fine", "it's seven") but are not names.
+// Words that are also real names (Hope, Happy, Leo, Saba, Neema, Baraka...) are left out on purpose.
+const NOT_NAMES = new Set(
+  (
+    "yes no yeah yep nope ndiyo ndio hapana hello hi hey jambo sasa mambo okay ok kobe babu riddle story hadithi kitendawili tega pakawa paukwa " +
+    "the a an my your you me i it this that he she they we is am are name jina " +
+    "now later soon tonight today tomorrow yesterday morning afternoon evening night again back home here there ready " +
+    "fine good great well alright sure cool nice tired bored sad scared hungry busy sorry please thanks thank maybe just not also very really " +
+    "um uh hmm er ah oh wow what who why how where when nobody someone anything nothing whatever " +
+    "one two three four five six seven eight nine ten eleven twelve twenty thirty " +
+    "kesho jana baadaye asubuhi mchana jioni usiku saa dakika tena hapa nyumbani tayari poa sawa nzuri safi fiti freshi tafadhali asante pole sijui " +
+    "nani nini mimi wewe yeye moja mbili tatu nne tano sita nane tisa kumi ishirini"
+  ).split(" "),
+);
 
 export function cleanFirstName(raw: string): string | null {
   const first = raw.trim().split(/[\s,.!?]+/)[0] ?? "";

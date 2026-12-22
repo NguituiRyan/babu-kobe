@@ -6,9 +6,9 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { riddle } from "../src/game/riddles.ts";
 import type { CallHost } from "../src/kobe/call.ts";
-import { MAX_TRIES, runTool } from "../src/kobe/tools.ts";
+import { MAX_TRIES, cleanFirstName, runTool } from "../src/kobe/tools.ts";
 import type { Lang } from "../src/store/types.ts";
-import { toolHost } from "./helpers.ts";
+import { SimCall, newVisitor, startKobe, toolHost } from "./helpers.ts";
 
 const fakeHost = (lang: Lang = "en") => toolHost({ lang });
 
@@ -91,5 +91,28 @@ describe("start_riddle while a riddle is open", () => {
     const r = await runTool("start_riddle", { repeat: true }, host);
     assert.match(r.speak!, /Nipe mji! Unanipa mji gani\?/);
     assert.ok(!r.speak!.includes(riddle(id).sw));
+  });
+});
+
+describe("first names", () => {
+  it("'now', 'fine', 'seven' and other everyday words are not names; real names are kept, even ones that are also words", () => {
+    for (const w of ["Now", "now", "Fine", "Seven", "later", "tomorrow", "ready", "sorry", "Kesho", "baadaye", "poa", "sawa", "tano"]) assert.equal(cleanFirstName(w), null, w);
+    for (const w of ["Neema", "Baraka", "Hope", "Happy", "Imani", "Leo", "Amani", "Wanjiru"]) assert.equal(cleanFirstName(w), w, w);
+  });
+
+  it("'Call me now' and 'I'm fine' are not taken as a name by the offline brain; 'call me Zuri' is", async () => {
+    const k = await startKobe();
+    try {
+      const v = newVisitor();
+      const { call } = await SimCall.open(k.ws, v);
+      await call.say("Call me now");
+      await call.say("I'm fine");
+      assert.equal((await k.store.getMemory(`visitor:${v}`))?.name, undefined);
+      assert.match(await call.say("You can call me Zuri"), /Zuri! What a fine name/);
+      assert.equal((await k.store.getMemory(`visitor:${v}`))?.name, "Zuri");
+      await call.hangUp();
+    } finally {
+      await k.close();
+    }
   });
 });
