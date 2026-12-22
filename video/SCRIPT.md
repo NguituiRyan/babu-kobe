@@ -11,12 +11,12 @@
 
 ## Look and pace: "dusk at the baobab"
 
-The two entries' films must not look alike. This one is the slow, warm one.
+This film is the slow, warm one.
 
 | | Babu Kobe |
 |---|---|
 | Opens on | The **Paukwa! / Pakawa!** ritual on a live call. There's no title first. |
-| Palette | Night violet `#1d1130`, ember `#f2a541`, cream text `#f6e7c8`, and the page's own baobab silhouette `#170c14`. There's no green, and no cream paper (those belong to the Chama Line film). |
+| Palette | Night violet `#1d1130`, ember `#f2a541`, cream text `#f6e7c8`, and the page's own baobab silhouette `#170c14`. There's no green and no cream paper. |
 | Type | EB Garamond for titles (storybook); Nunito for captions and labels. |
 | Motion | Slow dissolves (600–800 ms), gentle push-ins on the page (3–5 % over a shot), and long holds. No split screens and no hard data cards. |
 | Pace | Unhurried. Call audio carries the film: about 55 % of the runtime is Kobe and the caller. Narration is sparse, often a single short line, at Kokoro speed 0.9. |

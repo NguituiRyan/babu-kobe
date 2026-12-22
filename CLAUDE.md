@@ -2,7 +2,7 @@
 
 A voice-first NPC: Babu Kobe, an old tortoise you phone for riddle duels (kitendawili) and a branching serial story (hadithi). English or Kiswahili, memory across calls, scheduled callbacks, never breaks character. Spec: `DESIGN.md`. Devpost draft and video plan: `SUBMISSION.md`. Deadline Tue 26 Jan 2027 04:00 EAT; keep it callable until 17 Feb.
 
-This is a separate entry from Chama Line (`../twilio-voice/`, Track 1). The rules require it to be substantially different: never copy code, prompts or page design from there, and never edit that folder.
+This is a separate entry from Chama Line (Track 1). The rules require each entry to be substantially different, so Babu Kobe's code, prompts and page design stay its own.
 
 ## Commands
 

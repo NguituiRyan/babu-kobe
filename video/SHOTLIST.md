@@ -25,7 +25,7 @@ Total time: about **1 hour 15 minutes** (25 min setup, 35 min of calls, 15 min c
 ## 1. Cast
 
 - **The caller** gives the first name **Amani**. Use the same name on every call. Kobe says it in the chapter and the greetings, and the subtitles use it.
-- Ryan can be the caller. A child's voice is lovely here, but only a relative, and only with a parent's written OK. The child's real first name shouldn't be used; "Amani" is a role.
+- The caller is an adult. A child's voice may be used only with a parent's written consent, and never the child's real name: "Amani" is a role.
 - The narration never says the caller's name, so a different first name needs only new subtitles.
 
 ## 2. Screen and recording settings
@@ -111,7 +111,7 @@ Do **Forget me last**, after every call is recorded.
 ### Take 5 (optional): a real handset (about 10 min)
 
 Do this only if the budget allows. A call to a +254 mobile costs about USD 0.46 a minute.
-- Enter Ryan's mobile in **Have him call your phone**. Film the mobile with a second phone: it rings, Ryan answers on speaker, and you hear his greeting. That's about 6 s.
+- Enter the presenter's own mobile in **Have him call your phone**. Film the mobile with a second phone: it rings, the presenter answers on speaker, and you hear his greeting. That's about 6 s.
 - Use it **with its own sound**, labelled "A real phone: Babu Kobe calling a mobile". It can replace the first 3 s of K6, or sit before the end card.
 
 ## 4. After recording (15 min)

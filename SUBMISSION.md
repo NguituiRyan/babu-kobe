@@ -1,6 +1,6 @@
 # Devpost submission draft: Babu Kobe
 
-Every Devpost field, drafted. ⟨Angle brackets⟩ mark the only things that cannot exist yet: the live URL, the phone number, the repository URL and the video URL. Deadline: Tue 26 Jan 2027, 04:00 Nairobi time. Keep the number and the demo live until Wed 17 Feb 2027, 04:00. Step-by-step: `GO-LIVE.md`.
+The Devpost text. ⟨Angle brackets⟩ mark what exists only after go-live: the live URL, the phone number, the repository URL and the video URL.
 
 ## Project name
 
@@ -55,22 +55,21 @@ The demo page shows a live **"Babu Kobe remembers you"** panel and a story map, 
 
 ## Challenges we ran into
 
-- **Dead air after a tool.** When Kobe called a tool before speaking (start a riddle, tell a chapter), the caller waited for the tool and then for a second model round. On real Claude, a chapter turn could go quiet. The fix: tools return finished speech (the riddle, the verdict, the chapter) that the server reads out at once, and a short in-character filler covers any wait. In the final live runs, the chapter's first words came 0.9–1.2 s after "Pakawa!", and a Kiswahili riddle verdict about 1.0 s after the guess.
+- **Dead air after a tool.** When Kobe called a tool before speaking (start a riddle, tell a chapter), the caller waited for the tool and then for a second model round. On real Claude, a chapter turn could go quiet. The fix: tools return finished speech (the riddle, the verdict, the chapter) that the server reads out at once, and a short in-character filler covers any wait. In the final runs against real Claude (through the simulator, not yet a phone line), the chapter's first words came 0.9–1.2 s after "Pakawa!", and a Kiswahili riddle verdict about 1.0 s after the guess.
 - **A turn that ended on "Mmm, mmm...".** A live test caught Claude recording a story choice and then returning thinking but no words: the caller heard only the filler. Now a wordless round is never kept, the offline brain finishes the step ("Ahh, so we go through the Whispering Forest! A wise choice..."), and a slow round after a tool gets one more filler.
-- **Character versus honesty.** An earlier Kobe said his shell had "no wires". That is a lie to a child. He now tells the truth in character, and the live jailbreak tests (eight attacks in English and Kiswahili, four runs) check that he never claims to be human and never denies the computer voice.
+- **Character versus honesty.** An earlier Kobe said his shell had "no wires". That is a lie to a child. He now tells the truth in character, and the jailbreak tests against real Claude through the simulator (eight attacks in English and Kiswahili, four runs) check that he never claims to be human and never denies the computer voice.
 - **Gaming the riddle judge.** "Is it the wind, the rain, the moon or the sun?", "an egg or a stone", "it's not the rain", "si mvua": a naive matcher calls each of these right. The judge now treats lists, alternatives and negations (in English and Kiswahili) as no guess, and asks for one answer.
 - **Children volunteer things.** "I'm Amani Wanjiru from Hillcrest School", "I live in Kilimani near Yaya", "my mum is in hospital". The tools keep only the first word of a name and refuse details about places, schools, contacts, age, health and family; Kobe says kindly that a first name is all he needs.
 - **Silence.** ConversationRelay does not end a quiet call by itself, so Kobe runs his own idle timer from the moment his speech ends (from speaker events, or estimated from the text).
 - **Testing a phone product without a phone.** A protocol twin (`/sim`), a fake Claude with controllable timing and failures, signed-webhook tests, and an injectable clock for callbacks let us test barge-in, DTMF mid-sentence, silence, hang-ups mid-stream, restarts and failures, all before the Twilio account existed.
 
-⟨Optional, after GO-LIVE step 6: one line on anything the first real Twilio calls taught you. Leave out if nothing.⟩
 
 ## Accomplishments that we're proud of
 
 - A character who greets you by name and remembers the town you gave him, the path you chose in the story, and the promise he made.
 - Traditional call-and-response rituals that feel natural on a phone, because they were always meant for the voice.
 - Honest with children without breaking the spell: in every live jailbreak run he stayed Kobe, never claimed to be human, and answered "are you an AI?" truthfully.
-- 110 automated tests (109 run offline; one needs Postgres): rituals, duels, story choices recalled on a second call, keypad choices mid-sentence, barge-in mid-story, mid-riddle and mid-tool, silence, protocol edge cases, two phone numbers kept apart, forget-me mid-call, private details refused, jailbreaks in English and Kiswahili, model stalls, errors, refusals and `max_tokens`, and callbacks across a restart. Plus live Claude checks for the full call and for Kiswahili-English code-mixing.
+- 118 automated tests (117 run offline; one needs Postgres): rituals, duels, story choices recalled on a second call, keypad choices mid-sentence, barge-in mid-story, mid-riddle and mid-tool, silence, protocol edge cases, two phone numbers kept apart, forget-me mid-call, private details refused, jailbreaks in English and Kiswahili, model stalls, errors, refusals and `max_tokens`, and callbacks across a restart. Plus live Claude checks for the full call and for Kiswahili-English code-mixing.
 
 ## What we learned
 

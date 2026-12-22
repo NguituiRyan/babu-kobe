@@ -1,6 +1,6 @@
 # Babu Kobe: design (Twilio Voice AI Hackathon, Track 2 "Voice-First NPC")
 
-Status: design, 21 Dec 2026. Entrant: Ryan Nguitui, as an individual. This is a second, separate entry alongside Chama Line (Track 1). The rules allow multiple submissions if each is "unique and substantially different" (rules §4, re-checked on Devpost 21 Dec). Each project can win at most one prize.
+Status: design, 21 Dec 2026. Entrant: Ryan Nguitui, as an individual. A separate entry from Chama Line (Track 1); the section below says how they differ.
 
 ## What Track 2 asks for
 
@@ -11,7 +11,7 @@ A persona, character or fictional entity on a live call that reacts to the calle
 | Concept | Memorable | Kenyan | Voice-native | Memory across calls | Build risk | Verdict |
 |---|---|---|---|---|---|---|
 | **Babu Kobe**: an old tortoise storyteller you phone for hadithi (folktales) and kitendawili (riddle duels) | high | deep (oral tradition, Swahili call-and-response) | **native**: these traditions *are* spoken call-and-response | rich: your name, riddles you've won and lost, your story so far, what you promised | low–medium | **chosen** |
-| Mama Mboga: a market seller you haggle with | high | high | good | regular-customer memory, credit owed | low | too close to money and Chama Line |
+| Mama Mboga: a market seller you haggle with | high | high | good | regular-customer memory, credit owed | low | too close to money and to Chama Line |
 | Nairobi mystery: phone suspects and solve a case | very high | medium | good | case notebook | **high**: several characters and plot coherence in 4 weeks | too risky to make excellent |
 
 ## The character
