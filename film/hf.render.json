@@ -1,0 +1,13 @@
+{
+  "name": "look1",
+  "note": "Quick look 1 at animatic v2: five short ranges (first 6 s, the title, Kobe close + Kitendawili, the rise and the wide, the chips and code card). Narration from the <audio> clips; the full render uses film/audio/mix.wav.",
+  "project": "film/hf",
+  "duration": 167.667,
+  "fps": 30,
+  "crf": 18,
+  "workers": 3,
+  "hyperframes": "0.10.60",
+  "cuts": [0, 6.2, 10.5, 16.5, 43.5, 49, 91, 97.5, 128.6, 134.6, 144.4, 150.4, 159.3, 167.667],
+  "only": [0, 2, 4, 8, 10],
+  "audio": ""
+}
