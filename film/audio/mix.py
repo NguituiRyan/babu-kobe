@@ -1,7 +1,7 @@
 """Babu Kobe film: mix v0 -> film/audio/mix.wav (48 kHz stereo, 16-bit, 167.667 s).
 
 - Narration (Kokoro, af_heart, speed as recorded) at the storyboard's beat starts,
-  high-passed at 70 Hz, gently compressed, each line at -15 LUFS.
+  high-passed at 70 Hz, gently compressed, peak-limited, each line at -15 LUFS (centred).
 - The bed (stems/bed-full.flac) on its volume lane: 0.14 under narration, 0.30 in
   the narration-free holds, 0 in every real-call slot (0.6 s out before, 0.8 s in
   after, unless the shot table says otherwise), plus a voiceover carve (strength
@@ -33,7 +33,7 @@ from scipy.ndimage import maximum_filter1d, minimum_filter1d
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib_audio import (SR, FILM, FPS, HERE, n, filt, lufs, undb, db, NARRATION, NARR_DIR,
                        K_SLOTS, speech_segments, split_times, blocks, StreamSOS, LoudMeter,
-                       LEN_FILM, peak_mb)
+                       LEN_FILM, peak_mb, limit)
 
 LEN = LEN_FILM
 FRAME = 1.0 / FPS
@@ -93,7 +93,11 @@ def narration_clips():
         x *= undb(-15.0 - lufs(x))
         x = compress(x)
         x *= undb(-15.0 - lufs(x))
-        clips.append((n(start), x))
+        # Kokoro's peaks sit 15-21 dB over its loudness: a fast peak limiter on the voice
+        # (13 dB over -15 LUFS) so the master limiter never pumps the bed on a syllable
+        x = limit(x, -2.0, release=0.04, look=0.003)[:, 0]
+        x *= undb(-15.0 - lufs(x))
+        clips.append((n(start), (x * undb(-3.0)).astype(np.float32)))   # centre: -3 dB a side
         placed.append((nid, fname, start, round(start + len(x) / SR, 3)))
     return clips, placed
 

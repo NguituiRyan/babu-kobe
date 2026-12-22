@@ -20,7 +20,7 @@ Nothing (no music, ambience or effect) plays inside these spans; they are digita
 
 | Slot | Audio in | Audio out | Length | Frames | Samples (in–out) | What drops in |
 |---|---|---|---|---|---|---|
-| K1 | **0.250** | 8.000 | 7.75 | 8–240 | 12,000–384,000 | Call 1: "Karibu, karibu!", dip, "Babu, tell me a story!", "Paukwa!" ~3.4, "Pakawa!" ~4.2, lead-in murmur. 0.000–0.250 is silence before it |
+| K1 | **0.250** | 8.000 | 7.75 | 7.5–240 | 12,000–384,000 | Call 1: "Karibu, karibu!", dip, "Babu, tell me a story!", "Paukwa!" ~3.4, "Pakawa!" ~4.2, lead-in murmur. 0.000–0.250 is silence before it |
 | K2 | 20.500 | 38.500 | 18.0 | 615–1155 | 984,000–1,848,000 | Chapter passages 1–3, keypad tone |
 | K3 | 48.700 | 70.700 | 22.0 | 1461–2121 | 2,337,600–3,393,600 | The riddle duel and the town line |
 | K4 | 73.000 | 85.000 | 12.0 | 2190–2550 | 3,504,000–4,080,000 | Call 2 greeting and recall |
@@ -117,3 +117,13 @@ Levels are the hit's own loudness (LUFS over the sound); the bed under narration
 ## 6. Loudness (YouTube: −14 LUFS integrated ±1, true peak ≤ −1 dBTP)
 
 Measured on `mix.wav` v0 (narration, bed, ambience, effects; K-slots silent): see the bottom of this file.
+
+### mix v0, 22 Dec 13:29 (`python mix.py`, peak memory 156 MB)
+
+| Meter | Integrated | True peak | Loudness range |
+|---|---|---|---|
+| ffmpeg `loudnorm` (measure pass) | **−14.05 LUFS** | **−1.50 dBTP** | 7.3 LU (threshold −24.97) |
+| ffmpeg `ebur128=peak=true` | **−14.0 LUFS** | **−1.5 dBFS** | 6.4 LU |
+| ours (BS.1770, `lib_audio.LoudMeter`) | −14.01 LUFS | ceiling −1.5 | — |
+
+Chain: narration voice limiter (Kokoro peaks sit 15–21 dB over its loudness; limited to 13 dB over), master gain +1.1 dB, master limiter at most 1.9 dB on rare peaks. Measured with K1–K8 silent: the gated loudness is the narration's. When the call audio drops in (−15 LUFS), re-run `mix.py`; it re-targets −14 LUFS and the true-peak ceiling. **A person still has to listen** before the bed is kept (the plan's checkpoint): a meter can't judge the music.
