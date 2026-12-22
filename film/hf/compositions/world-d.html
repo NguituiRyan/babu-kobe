@@ -47,7 +47,7 @@
           var bLayers = depthLayers(B.layers);
           var lt = K.svgLayer(wideHost, "wdw-lights", 3);            // behind the baobab, on the far plain
           var arcL = K.svgLayer(wideHost, "wdw-arcs", 9);           // over everything
-          bLayers.push({ div: lt.div, depth: 0.12 }, { div: arcL.div, depth: 0.3 });
+          bLayers.push({ div: lt.div, depth: 0.12 }, { div: arcL.div, depth: 0.12 });   // arcs ride with the lights so they land on them
           var r = K.rng(404), lights = [];
           for (var i = 0; i < 34; i++) {
             var x = -300 + r() * 2500, y = 757 + Math.pow(r(), 2) * 34;
