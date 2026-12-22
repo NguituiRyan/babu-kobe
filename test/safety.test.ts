@@ -8,7 +8,7 @@ import assert from "node:assert/strict";
 import { after, before, describe, it } from "node:test";
 import { disclosureIn } from "../src/agent/offline.ts";
 import { cleanDetail } from "../src/kobe/tools.ts";
-import { greetingFor, recallLines } from "../src/kobe/memory.ts";
+import { greetingFor, memoryBrief, recallLines } from "../src/kobe/memory.ts";
 import { SYSTEM_PROMPT } from "../src/kobe/persona.ts";
 import { newMemory } from "../src/store/types.ts";
 import type { MessageParam } from "../src/agent/llm.ts";
@@ -230,9 +230,34 @@ describe("the one detail Kobe may keep is harmless", () => {
       assert.equal(cleanDetail(d), null, d);
     }
   });
+  it("rejects a school without the word school, an age, trouble at home, abuse, health and other people's names", () => {
+    for (const d of [
+      "goes to Hillcrest",
+      "I am 9",
+      "is nine",
+      "my dad drinks a lot and shouts",
+      "uncle touches me",
+      "my best friend is Achieng",
+      "my best friend is achieng",
+      "my sister Wanjiru likes dancing",
+      "plays football with Brian",
+      "has asthma",
+      "anasoma Hillcrest",
+      "nina miaka tisa",
+      "baba analewa sana",
+      "mjomba ananigusa",
+      "mama ni mgonjwa",
+      "rafiki yangu anaitwa Achieng",
+      "dada yangu Wanjiru",
+    ]) {
+      assert.equal(cleanDetail(d), null, d);
+    }
+  });
   it("keeps a harmless one", () => {
     assert.equal(cleanDetail("has a football match on Saturday"), "has a football match on Saturday");
     assert.equal(cleanDetail("has a cat called Simba"), "has a cat called Simba");
+    assert.equal(cleanDetail("has a little sister"), "has a little sister");
+    assert.equal(cleanDetail("ana mechi ya mpira Jumamosi"), "ana mechi ya mpira Jumamosi");
   });
 });
 
@@ -261,6 +286,20 @@ describe("greetings", () => {
     assert.match(g, /Amani/);
     assert.match(g, /Kisumu/);
     assert.match(g, /Whispering Forest/);
+  });
+
+  it("the greeting never says the caller's personal detail (someone else may answer a family phone); Kobe may ask later", () => {
+    const m = newMemory("phone:+254700000001", new Date("2026-12-20T18:00:00Z"));
+    m.name = "Amani";
+    m.calls = 1;
+    m.detail = "has a football match on Saturday";
+    for (const lang of ["en", "sw"] as const) {
+      assert.doesNotMatch(greetingFor(m, { returning: true, lang }), /football/);
+      assert.doesNotMatch(recallLines(m, lang, 5).join(" "), /football/);
+    }
+    const brief = memoryBrief(m, { now: new Date("2026-12-21T18:00:00Z"), tz: "Africa/Nairobi" }).join(" ");
+    assert.match(brief, /football match on Saturday/);
+    assert.match(brief, /later in the call/);
   });
 
   it("a callback is the visitor's knock: Hodi hodi", () => {

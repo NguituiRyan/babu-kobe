@@ -71,7 +71,7 @@ const S = {
 export type ToolName = keyof typeof S;
 
 const DESCRIPTIONS: Record<ToolName, string> = {
-  remember_caller: "Save the caller's first name and/or the one personal detail they volunteered. Never use it for surnames, schools, addresses, ages or phone numbers.",
+  remember_caller: "Save the caller's first name and/or the one harmless personal detail they volunteered. Never use it for surnames, schools, addresses, ages, phone numbers, health, trouble at home, or other people's names.",
   get_caller_memory: "Read everything you remember about this caller (it is also in <call_context> at the start of the call).",
   start_riddle: "Pick a riddle this caller has never heard. Call it after they say 'Tega!'. It gives you the riddle and a hint, not the answer. While a riddle is open it starts no new one; it reads the open riddle again only with repeat true, when the caller asked to hear it again.",
   check_riddle_answer: "Judge the caller's guess for the current riddle, or their giving up. Code decides; never judge yourself.",
@@ -106,25 +106,71 @@ export function cleanFirstName(raw: string): string | null {
 }
 
 // The one detail Kobe keeps must be harmless: never where a child lives or
-// studies, how to reach them, their age, or health and family troubles.
+// studies, how to reach them, their age, their health, trouble at home, or
+// anyone else's name. In English and Kiswahili.
 const PRIVATE_DETAIL = new RegExp(
   [
-    String.raw`\d{2,}|@|https?:|www\.`,
+    // Any number at all (an age, a class, a house or a phone number), and contacts.
+    String.raw`\d|@|https?:|www\.`,
     // where they are
     String.raw`\b(lives?|living|stays?|staying|reside|resides|near|next to|opposite|behind|estate|street|road|avenue|lane|court|apartments?|flat|house (no|number)|plot|village|neighbou?rhood|address|anwani|naishi|ninaishi|anaishi|tunaishi|nakaa|mtaa|karibu na)\b`,
-    // where they study, and how to reach them
-    String.raw`\b(school|shule|academy|primary|secondary|high school|college|university|chuo|class|grade|form \w+|darasa|teacher|mwalimu|phone|simu|number|namba|email|whatsapp|instagram|tiktok|facebook|snapchat)\b`,
-    // who they are
-    String.raw`\b(surname|last name|family name|jina la ukoo|years old|my age|umri|miaka|birthday is on|born on|password|pin)\b`,
-    // health, family trouble, danger
-    String.raw`\b(hospital|hospitali|sick|ill|illness|cancer|disease|hiv|aids|doctor|daktari|medicine|dawa|operation|died|dead|death|funeral|mazishi|amefariki|divorce|police|polisi|prison|jail|court case|hits? me|beats? me|abuse|hurts? me|ananipiga|mgonjwa|ugonjwa|pregnant|mimba)\b`,
+    // where they study ("goes to Hillcrest"), and how to reach them
+    String.raw`\b(school|shule|academy|primary|secondary|high school|college|university|chuo|kindergarten|nursery|madrasa|class|grade|standard|std|form \w+|pp ?[12]|darasa|teacher|mwalimu|goes to|go to|going to|attends?|attending|studies at|studying at|anasoma|nasoma|ninasoma|tunasoma|anaenda|naenda|ninaenda|phone|simu|number|namba|email|whatsapp|instagram|tiktok|facebook|snapchat)\b`,
+    // who they are: surname, age, birthday date, secrets
+    String.raw`\b(surname|last name|family name|jina la ukoo|years? old|my age|aged?|umri|miaka|birthday is on|born on|password|pin)\b`,
+    String.raw`\b(i am|i'm|im|am|is|turned|turning|is now|nina)\s+(one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|mmoja|wawili|watatu|wanne|watano|sita|saba|wanane|tisa|kumi)\b`,
+    // health
+    String.raw`\b(hospital|hospitali|clinic|kliniki|sick|ill|illness|cancer|disease|hiv|aids|doctor|daktari|medicine|dawa|pills|injection|operation|surgery|upasuaji|asthma|pumu|allerg\w*|diabetes|kisukari|epilepsy|kifafa|seizures?|fever|malaria|covid|therapy|therapist|depress\w*|anxiety|autis\w*|adhd|disabled|disability|wheelchair|blind|deaf|injured|pregnant|mimba|mgonjwa|ugonjwa|anaumwa|naumwa|died|dead|death|funeral|mazishi|amefariki|alikufa)\b`,
+    // trouble at home, abuse and danger
+    String.raw`\b(drinks?|drinking|drunk|alcohol|beer|pombe|mlevi|analewa|shouts?|shouting|yells?|yelling|screams? at|fights?|fighting|argues?|arguing|quarrel\w*|ugomvi|wanagombana|anagombana|wanapigana|anapigana|divorce\w*|separated|left us|went away|kicked out|no food|hungry|njaa|police|polisi|prison|jail|court case|hits? me|beats? me|kicks? me|slaps? me|abus\w*|hurts? me|touch(es|ed|ing)?|kiss(es|ed)? me|private parts|undress\w*|naked|secret|siri|ananipiga|wananipiga|ananichapa|ananiumiza|ananigusa|ananifokea|ananitishia)\b`,
+    // feelings that need a grown-up, not a memory
+    String.raw`\b(sad|scared|afraid|lonely|crying|cries|depressed|kill|die|suicide|hurt myself|huzuni|naogopa|ninaogopa|nalia)\b`,
   ].join("|"),
   "i",
 );
 
+// People a child might name: "my best friend is Achieng", "my sister Wanjiru", "rafiki yangu anaitwa Achieng".
+const PEOPLE = new Set(
+  (
+    "friend friends bff sister sisters brother brothers sibling twin mum mom mummy mommy mother dad daddy father papa uncle aunt auntie aunty " +
+    "cousin grandma granny grandmother grandpa grandfather nana teacher coach neighbour neighbor classmate boyfriend girlfriend baby " +
+    "rafiki dada kaka mama baba mjomba shangazi binamu bibi babu jirani mwalimu shosho cucu guka"
+  ).split(" "),
+);
+// Capitalised words that are not people: days, months, festivals, languages.
+const NOT_PEOPLE = new Set(
+  (
+    "I Monday Tuesday Wednesday Thursday Friday Saturday Sunday January February March April May June July August September October November December " +
+    "Christmas Easter Eid Diwali Jumatatu Jumanne Jumatano Alhamisi Ijumaa Jumamosi Jumapili Kiswahili Swahili English Kobe Babu"
+  ).split(" "),
+);
+// "a cat called Simba" is fine: a pet or a toy may have a name; a person's is not kept.
+const NAMEABLE = /^(cat|kitten|dog|puppy|pet|goat|cow|calf|sheep|chicken|hen|rooster|duck|rabbit|fish|bird|parrot|horse|donkey|hamster|tortoise|toy|doll|teddy|bike|bicycle|ball|car|kite|paka|mbwa|mbuzi|kuku|bata|sungura|samaki|ndege|farasi|punda)s?$/i;
+
+/** Does the detail name another person? */
+function namesSomeone(d: string): boolean {
+  const toks = d.split(/\s+/).map((t) => t.replace(/[^\p{L}'-]/gu, ""));
+  const isName = (w: string | undefined) => Boolean(w && /^\p{Lu}\p{Ll}+/u.test(w) && !NOT_PEOPLE.has(w));
+  for (let i = 0; i < toks.length; i++) {
+    const w = toks[i]!.toLowerCase();
+    if (PEOPLE.has(w)) {
+      // A capitalised word soon after: "my sister Wanjiru", "my best friend is Achieng".
+      if (toks.slice(i + 1, i + 5).some(isName)) return true;
+      // "my best friend is achieng" said in lower case, as the last word.
+      if (/^(is|ni|called|named|anaitwa)$/i.test(toks[i + 1] ?? "") && i + 3 === toks.length) return true;
+      if (/^(yangu|wangu|yake|wake)$/i.test(toks[i + 1] ?? "") && /^(ni|anaitwa)$/i.test(toks[i + 2] ?? "") && i + 4 === toks.length) return true;
+    }
+    // "plays football with Brian", "na Achieng".
+    if (/^(with|and|na)$/i.test(toks[i]!) && isName(toks[i + 1])) return true;
+    // "has someone called Tom" (a pet or a toy may have a name).
+    if (/^(called|named|anaitwa)$/i.test(toks[i]!) && i > 0 && !NAMEABLE.test(toks[i - 1]!)) return true;
+  }
+  return false;
+}
+
 export function cleanDetail(raw: string): string | null {
   const d = raw.replace(/\s+/g, " ").trim().replace(/[.!]+$/, "");
-  if (d.length < 3 || d.length > 120 || PRIVATE_DETAIL.test(d)) return null;
+  if (d.length < 3 || d.length > 120 || PRIVATE_DETAIL.test(d) || namesSomeone(d)) return null;
   return d;
 }
 

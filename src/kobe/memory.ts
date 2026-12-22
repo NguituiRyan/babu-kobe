@@ -94,7 +94,7 @@ export function memoryBrief(m: CallerMemory, opts: { now: Date; tz: string; call
   lines.push(first ? "This is the first time this caller has phoned you. You do not know them yet." : `This caller has phoned you ${m.calls - 1} time${m.calls === 2 ? "" : "s"} before.`);
   lines.push(m.name ? `Their first name: ${m.name}.` : "You do not know their name yet; ask for their first name early, warmly.");
   lines.push(`Preferred language: ${m.lang === "sw" ? "Kiswahili" : "English (with a little Kiswahili)"}.`);
-  if (m.detail) lines.push(`The one personal thing they shared: ${m.detail}. Ask about it kindly.`);
+  if (m.detail) lines.push(`The one personal thing they shared: ${m.detail}. A family phone may be answered by someone else, so do not say it straight away; bring it up kindly later in the call, once you know you are talking to them.`);
   if (m.townsWon.length) lines.push(`Towns they have given you when stumped (your winnings): ${list(m.townsWon)}.`);
   if (m.townsLost.length) lines.push(`Towns you had to give them when they stumped you: ${list(m.townsLost)}.`);
   if (m.riddles.asked.length) lines.push(`Riddles: you have asked them ${m.riddles.asked.length}; they solved ${m.riddles.solved.length}. The riddle tools never repeat one.`);
@@ -124,7 +124,9 @@ export function memoryBrief(m: CallerMemory, opts: { now: Date; tz: string; call
 /**
  * Up to two remembered things for the greeting ("Last time you gave me
  * Kisumu... and in our story you chose the forest"), most vivid first: a town
- * from the last call, the story, a town they won from Kobe, their detail.
+ * from the last call, the story, a town they won from Kobe. Never their
+ * personal detail: a family phone may be answered by someone else, so Kobe
+ * keeps that for later in the call.
  */
 export function recallLines(m: CallerMemory, lang: Lang, max = 2): string[] {
   const sw = lang === "sw";
@@ -144,7 +146,6 @@ export function recallLines(m: CallerMemory, lang: Lang, max = 2): string[] {
     }
   }
   if (lost) out.push(sw ? `Bado una mji wangu wa ${lost}, mwerevu wewe!` : `You still have my town of ${lost}, you clever one!`);
-  if (m.detail) out.push(sw ? `Sijasahau ulichoniambia: ${m.detail}.` : `I have not forgotten what you told me: ${m.detail}.`);
   if (!town && m.townsWon.length) out.push(sw ? `Bado nina mji wa ${m.townsWon.at(-1)} ulionipa!` : `I still keep the town of ${m.townsWon.at(-1)} that you gave me!`);
   return out.slice(0, max);
 }
