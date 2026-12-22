@@ -1,8 +1,18 @@
 # Renders a HyperFrames film on GitHub's free Linux runners: N parallel time ranges, then one joined 1080p file.
 # Start it by hand only: film/tools/go.sh pushes film/hf.render.json, then runs `gh workflow run film-hyperframes.yml --ref film`.
+# One composition instead (a thumbnail, a still): `gh workflow run film-hyperframes.yml --ref film -f composition=thumbnail.html`
+# renders that file (a path inside the project) as one part over its root's data-duration and uploads <name>.mp4 and <name>.png
+# (its middle frame) as the "film" artifact; hf.render.json still gives project, fps, crf and workers. Two runs on one ref cancel
+# each other (concurrency below), so start a composition run only after the previous run has finished.
 name: film-hyperframes
 on:
   workflow_dispatch:   # started by hand only (gh workflow run); never on a push
+    inputs:
+      composition:
+        description: "Optional: one composition file to render instead of the film, e.g. thumbnail.html. Empty renders the root."
+        required: false
+        default: ""
+        type: string
 permissions:
   contents: read
   actions: read
@@ -18,7 +28,28 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - id: p
-        run: python3 film/tools/plan.py hf film/hf.render.json >> "$GITHUB_OUTPUT"
+        env:
+          COMP: ${{ inputs.composition }}
+        run: |
+          python3 film/tools/plan.py hf film/hf.render.json > plan.txt
+          if [ -n "$COMP" ]; then
+            python3 - "$COMP" plan.txt <<'PY'
+          import json, os, re, sys
+          comp, path = sys.argv[1], sys.argv[2]
+          if not re.fullmatch(r"[A-Za-z0-9_][A-Za-z0-9_./-]*\.html", comp) or ".." in comp:
+              sys.exit("composition: give a .html path inside the project, e.g. thumbnail.html")
+          out = dict(l.split("=", 1) for l in open(path).read().splitlines() if "=" in l)
+          cfg = json.loads(out["cfg"])
+          html = open(os.path.join(cfg["project"], comp), encoding="utf-8").read()
+          root = re.search(r'<[^>]*data-composition-id="[^"]*"[^>]*>', html)
+          dur = re.search(r'data-duration="([0-9.]+)"', root.group(0)) if root else None
+          if not dur:
+              sys.exit("composition: no root element with data-duration in " + comp)
+          parts = [{"i": 0, "id": "00", "start": 0, "end": float(dur.group(1))}]
+          open(path, "w").write("parts=" + json.dumps(parts) + "\ncfg=" + json.dumps(cfg) + "\n")
+          PY
+          fi
+          cat plan.txt >> "$GITHUB_OUTPUT"
   part:
     needs: plan
     name: part-${{ matrix.part.id }}
@@ -31,6 +62,7 @@ jobs:
         part: ${{ fromJSON(needs.plan.outputs.parts) }}
     env:
       CFG: ${{ needs.plan.outputs.cfg }}
+      COMP: ${{ inputs.composition }}
       HYPERFRAMES_NO_TELEMETRY: "1"
       GH_TOKEN: ${{ github.token }}
     steps:
@@ -53,7 +85,8 @@ jobs:
       - name: Render part ${{ matrix.part.i }}
         run: |
           S=$(date +%s)
-          npx --yes hyperframes@${{ fromJSON(needs.plan.outputs.cfg).hyperframes }} render "${{ fromJSON(needs.plan.outputs.cfg).project }}" \
+          C=(); if [ -n "$COMP" ]; then C=(--composition "$COMP"); fi
+          npx --yes hyperframes@${{ fromJSON(needs.plan.outputs.cfg).hyperframes }} render "${{ fromJSON(needs.plan.outputs.cfg).project }}" "${C[@]}" \
             --start ${{ matrix.part.start }} --end ${{ matrix.part.end }} \
             --fps ${{ fromJSON(needs.plan.outputs.cfg).fps }} --crf ${{ fromJSON(needs.plan.outputs.cfg).crf }} \
             --workers ${{ fromJSON(needs.plan.outputs.cfg).workers }} --no-browser-gpu --video-frame-format png \
@@ -77,7 +110,16 @@ jobs:
       - uses: actions/download-artifact@v4
         with: { pattern: hfpart-*, path: parts, merge-multiple: true }
       - name: Join
-        run: bash film/tools/join_hf.sh "$CFG"
+        env:
+          COMP: ${{ inputs.composition }}
+        run: |
+          if [ -z "$COMP" ]; then bash film/tools/join_hf.sh "$CFG"; exit 0; fi
+          # one composition: keep its clip and its middle frame as a PNG
+          mkdir -p out; n=$(basename "$COMP" .html)
+          cp parts/part-00.mp4 "out/$n.mp4"
+          d=$(ffprobe -v error -show_entries format=duration -of csv=p=0 parts/part-00.mp4)
+          ffmpeg -v error -ss "$(awk -v d="$d" 'BEGIN { print d / 2 }')" -i parts/part-00.mp4 -frames:v 1 "out/$n.png"
+          ls -l out
       - uses: actions/upload-artifact@v4
         with:
           name: film

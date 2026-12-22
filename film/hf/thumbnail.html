@@ -38,6 +38,7 @@
         var W = K.worldW(document.getElementById("th-stage"), { prefix: "th", grade: "dusk", seed: 3 });
         var tl = gsap.timeline({ paused: true });
         K.drive(tl, 1, function (t) { W.draw(2.4 + t * 0.2, { lift: 0.85, stars: 0.9 }); });
+        window.__timelines = window.__timelines || {};
         window.__timelines["thumbnail"] = tl;
       })();
     </script>
