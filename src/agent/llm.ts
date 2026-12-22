@@ -21,6 +21,18 @@ export interface LlmResult {
   content: ContentBlock[];
   stopReason: string | null;
   usage?: { input: number; cacheRead: number; cacheWrite: number; output: number };
+  /** Milliseconds from the request to each first event, for latency logs. */
+  timing?: StreamTiming;
+}
+
+export interface StreamTiming {
+  /** message_start arrived: queueing plus reading the prompt. */
+  startMs?: number;
+  firstThinkingMs?: number;
+  firstTextMs?: number;
+  firstToolMs?: number;
+  /** Characters of (summarized) thinking streamed before the end. */
+  thinkingChars: number;
 }
 
 export interface LlmStream {
@@ -62,6 +74,9 @@ export class ClaudeLlm implements Llm {
 
   stream(req: LlmRequest): LlmStream {
     const fallbacks = supportsFallbacks(this.model);
+    const t0 = Date.now();
+    const timing: StreamTiming = { thinkingChars: 0 };
+    const at = () => Date.now() - t0;
     const stream = this.client.beta.messages.stream({
       model: this.model,
       max_tokens: 16000,
@@ -76,6 +91,16 @@ export class ClaudeLlm implements Llm {
       ...(fallbacks ? { betas: ["server-side-fallback-2026-07-01"], fallbacks: "default" as const } : {}),
       ...(this.fast && this.model === "claude-opus-5-5" ? { speed: "fast" as const } : {}),
     });
+    stream.on("streamEvent", (e) => {
+      if (e.type === "message_start") timing.startMs ??= at();
+      else if (e.type === "content_block_start") {
+        if (e.content_block.type === "thinking" || e.content_block.type === "redacted_thinking") timing.firstThinkingMs ??= at();
+        if (e.content_block.type === "tool_use") timing.firstToolMs ??= at();
+      } else if (e.type === "content_block_delta") {
+        if (e.delta.type === "thinking_delta") timing.thinkingChars += e.delta.thinking.length;
+        if (e.delta.type === "text_delta" && e.delta.text.trim()) timing.firstTextMs ??= at();
+      }
+    });
     return {
       onText: (fn) => void stream.on("text", fn),
       onActivity: (fn) =>
@@ -89,6 +114,7 @@ export class ClaudeLlm implements Llm {
           content: msg.content,
           stopReason: msg.stop_reason,
           usage: { input: u.input_tokens, cacheRead: u.cache_read_input_tokens ?? 0, cacheWrite: u.cache_creation_input_tokens ?? 0, output: u.output_tokens },
+          timing,
         };
       },
       abort: () => stream.abort(),

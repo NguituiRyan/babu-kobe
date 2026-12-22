@@ -37,6 +37,8 @@ export interface AppDeps {
   timing?: Partial<Pick<SessionDeps, "stallTimeoutMs" | "fillerAfterMs" | "idleNudgeMs" | "idleGoodbyeMs" | "speechMsPerChar" | "maxCallMs">>;
   /** Claude turns allowed per UTC day across all calls (default from config). */
   dailyTurnCap?: number;
+  /** Trusted reverse proxies in front of the app (default from config: TRUST_PROXY_HOPS). */
+  trustProxyHops?: number;
 }
 
 export interface KobeApp {
@@ -52,11 +54,32 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 const VISITOR = /^[A-Za-z0-9]{16,64}$/;
 const IDENTITY_PREFIX = "kobe_";
 
-/** The caller's IP. Azure App Service forwards it as "203.0.113.5:54321", so a port on an IPv4 address is dropped. */
-export const clientIp = (req: IncomingMessage) => {
-  const forwarded = String(req.headers["x-forwarded-for"] ?? "").split(",")[0]?.trim();
-  return (forwarded && forwarded.replace(/^(\d{1,3}(?:\.\d{1,3}){3}):\d+$/, "$1")) || req.socket.remoteAddress || "?";
-};
+/**
+ * An address as a limit key. Azure App Service forwards the client as "203.0.113.5:54321",
+ * so a port is dropped, and so is the "::ffff:" Node puts on IPv4 peers.
+ */
+export const bareIp = (ip: string | undefined) =>
+  (ip ?? "")
+    .trim()
+    .replace(/^\[([^\]]+)\](?::\d+)?$/, "$1")
+    .replace(/^(\d{1,3}(?:\.\d{1,3}){3}):\d+$/, "$1")
+    .replace(/^::ffff:(\d{1,3}(?:\.\d{1,3}){3})$/i, "$1") || "?";
+
+/**
+ * The caller's address on a WebSocket upgrade, where Express's req.ip does not exist, by the
+ * same rule as `trust proxy` = hops: the socket's peer is hop 0, and each trusted proxy added
+ * one X-Forwarded-For entry on the right, so the client is the entry `hops` places from the
+ * right. Entries further left came from the client and can say anything.
+ */
+export function upgradeClientIp(req: IncomingMessage, hops: number): string {
+  const forwarded = String(req.headers["x-forwarded-for"] ?? "")
+    .split(",")
+    .map((s) => s.trim())
+    .filter(Boolean);
+  const chain = [req.socket.remoteAddress ?? "", ...forwarded.reverse()];
+  return bareIp(chain[Math.min(Math.max(0, hops), chain.length - 1)]);
+}
+
 const visitorKey = (id: string) => `visitor:${id}`;
 
 function validTwilioSignature(signature: string | undefined, urls: string[], params: Record<string, string>) {
@@ -74,7 +97,10 @@ export function createApp(deps: AppDeps): KobeApp {
   const publicDir = deps.publicDir ?? path.resolve(here, "../public");
 
   const app = express();
-  app.set("trust proxy", true);
+  // Only the proxies we run behind are trusted, so req.ip is the address the last of them saw.
+  const proxyHops = deps.trustProxyHops ?? config.limits.trustProxyHops;
+  app.set("trust proxy", proxyHops);
+  const clientIp = (req: Request) => bareIp(req.ip ?? req.socket.remoteAddress);
   app.disable("x-powered-by");
   app.use((_req, res, next) => {
     res.setHeader("X-Content-Type-Options", "nosniff");
@@ -318,8 +344,9 @@ export function createApp(deps: AppDeps): KobeApp {
     }
     if (url.pathname === "/sim") {
       if (simSessions >= config.limits.maxSimSessions) return reject(503, "Busy");
-      if (!simIpLimit(clientIp(req))) return reject(429, "Too Many Requests");
-      return wss.handleUpgrade(req, socket, head, (ws) => attachSim(ws, clientIp(req)));
+      const ip = upgradeClientIp(req, proxyHops);
+      if (!simIpLimit(ip)) return reject(429, "Too Many Requests");
+      return wss.handleUpgrade(req, socket, head, (ws) => attachSim(ws, ip));
     }
     reject(404, "Not Found");
   });

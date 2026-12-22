@@ -21,12 +21,13 @@ import { DEFAULT_TZ, zonedParts } from "../game/when.ts";
 import { echoable, type ContentBlockParam, type Llm, type LlmStream, type MessageParam, type ToolResultBlockParam, type ToolUseBlock } from "../agent/llm.ts";
 import { OfflineBrain, type TurnInput } from "../agent/offline.ts";
 import type { CallHost, CallState } from "../kobe/call.ts";
-import { bedtimeGoodbye, nudgeLine, refusalSteer, sleepyGoodbye, thinkingFiller, toolFiller, unheardRest } from "../kobe/lines.ts";
+import { bedtimeGoodbye, dropLeadingMurmur, nudgeLine, openingDecided, refusalSteer, sleepyGoodbye, thinkingFiller, toolFiller, unheardRest } from "../kobe/lines.ts";
 import { addNote, greetingFor, memoryBrief, memoryView, pendingCallback } from "../kobe/memory.ts";
 import { SYSTEM_PROMPT, contextBlock } from "../kobe/persona.ts";
 import { TOOL_DEFS, runTool, type ToolResult } from "../kobe/tools.ts";
 import { newMemory, type CallbackJob, type Lang, type Store } from "../store/types.ts";
 import type { Channel } from "../view.ts";
+import { reportTurn, type TurnTiming } from "./latency.ts";
 import type { InboundMessage, OutboundMessage } from "./protocol.ts";
 
 export interface Transport {
@@ -533,6 +534,8 @@ export class KobeSession implements CallHost {
     for (const i of inputs) blocks.push({ type: "text", text: inputText(i) });
     this.appendUser(blocks);
 
+    const turnStart = Date.now();
+    const times: TurnTiming = { callId: this.state.callId, firstSoundMs: null, filler: null, claudeFirstTextMs: null, rounds: [] };
     let spoken = ""; // everything the line said this turn
     let substantive = false; // Claude's own words (or a tool's read-aloud), not only a filler
     let toolsRan = false;
@@ -543,7 +546,10 @@ export class KobeSession implements CallHost {
     const send = (token: string) => {
       transport.send({ type: "text", token, last: false });
       open = true;
-      if (token.trim()) heardAnything = true;
+      if (token.trim()) {
+        heardAnything = true;
+        times.firstSoundMs ??= Date.now() - turnStart;
+      }
     };
     const closeLine = () => {
       if (open && !this.ended) transport.send({ type: "text", token: "", last: true });
@@ -551,17 +557,31 @@ export class KobeSession implements CallHost {
     };
     const filler = (line: string) => {
       if (!live() || heardAnything) return;
+      times.filler ??= line;
       send(`${line} `);
       spoken = line;
       unreported.push(line);
     };
     const fillerMs = this.deps.fillerAfterMs ?? config.llm.fillerAfterMs;
-    // An old man's "Hmm...", varied so it does not sound like a machine waiting.
-    const thinking = fillerMs > 0 ? setTimeout(() => !heardAnything && filler(thinkingFiller(lang(), this.thinkingFillers++)), fillerMs) : null;
+    // An old tortoise's "Hmm..." while Claude is still silent: at most one per turn, varied
+    // from turn to turn, and only when the caller has just spoken or pressed a key.
+    let murmured = false;
+    const murmur = (always = false) => {
+      if (murmured || !live() || (heardAnything && !always)) return;
+      murmured = true;
+      const line = thinkingFiller(lang(), this.thinkingFillers++);
+      times.filler ??= line;
+      send(`${line} `);
+      spoken = join(spoken, line);
+      unreported.push(line);
+    };
+    const callerSpoke = inputs.some((i) => i.kind !== "note");
+    const thinking = fillerMs > 0 && callerSpoke ? setTimeout(() => murmur(), fillerMs) : null;
     thinking?.unref?.();
 
     const finish = (outcome: ClaudeOutcome): ClaudeOutcome => {
       if (thinking) clearTimeout(thinking);
+      reportTurn(times);
       if (outcome.status === "aborted") {
         // Close the cut-off line so the next reply starts fresh (Twilio has already stopped playing it).
         closeLine();
@@ -586,15 +606,10 @@ export class KobeSession implements CallHost {
         stream.abort();
       };
       let watchdog = setTimeout(giveUp, this.deps.firstWordTimeoutMs ?? config.llm.firstWordTimeoutMs);
-      // After a tool, if only fillers have been heard so far and Claude is slow again, one more "Ahh...".
+      // After a tool, if only a lead-in has been heard and Claude is slow again: the turn's one "Ahh...".
       let roundFiller =
-        round > 0 && fillerMs > 0 && !substantive
-          ? setTimeout(() => {
-              if (substantive || !live()) return;
-              const line = thinkingFiller(lang(), this.thinkingFillers++);
-              send(`${line} `);
-              spoken = join(spoken, line);
-            }, fillerMs)
+        round > 0 && fillerMs > 0 && !substantive && !murmured
+          ? setTimeout(() => !substantive && murmur(true), fillerMs)
           : null;
       roundFiller?.unref?.();
       const stopRoundFiller = () => {
@@ -605,28 +620,54 @@ export class KobeSession implements CallHost {
         clearTimeout(watchdog);
         watchdog = setTimeout(giveUp, this.deps.stallTimeoutMs ?? config.llm.stallTimeoutMs);
       };
+      // Just after a murmur, Claude's first words are held back for a moment so that a second
+      // murmur of its own ("Hmm... Hmm, let me see") can be dropped.
+      let head: string | null = null;
+      let headChecked = false;
+      const say = (text: string) => {
+        if (!text || !live()) return;
+        segment += text;
+        if (text.trim()) substantive = true;
+        send(text);
+      };
+      const flushHead = () => {
+        if (head === null) return;
+        const text = dropLeadingMurmur(head);
+        head = null;
+        say(text);
+      };
       stream.onActivity((toolName) => {
         feed();
+        if (!toolName) return;
+        flushHead();
         // A tool call is starting and nothing has been said yet: speak a filler so the line is not silent.
-        if (toolName) filler(toolFiller(toolName, lang()));
+        filler(toolFiller(toolName, lang()));
       });
       stream.onText((delta) => {
         feed();
         stopRoundFiller();
         if (!live()) return;
+        if (delta.trim()) times.claudeFirstTextMs ??= Date.now() - turnStart;
         if (thinking) clearTimeout(thinking);
-        segment += delta;
-        if (delta.trim()) substantive = true;
-        send(delta);
+        if (!headChecked) {
+          headChecked = true;
+          if (murmured && !substantive) head = "";
+        }
+        if (head === null) return say(delta);
+        head += delta;
+        if (openingDecided(head)) flushHead();
       });
 
       let result;
       try {
         result = await stream.final();
+        flushHead();
       } catch (err) {
         clearTimeout(watchdog);
         stopRoundFiller();
+        flushHead();
         this.current = null;
+        times.rounds.push({});
         spoken = join(spoken, segment);
         if ((this.aborted || this.ended) && !timedOut) return finish({ status: "aborted" });
         closeLine();
@@ -639,6 +680,7 @@ export class KobeSession implements CallHost {
       stopRoundFiller();
       this.current = null;
       spoken = join(spoken, segment);
+      times.rounds.push({ ...result.timing, usage: result.usage });
 
       if (result.stopReason === "refusal") {
         // Declined (after any server-side fallback). Don't echo the declined turn; steer away kindly.
@@ -689,6 +731,7 @@ export class KobeSession implements CallHost {
         const text = speech.join(" ");
         transport.send({ type: "text", token: text, last: true });
         heardAnything = true;
+        times.firstSoundMs ??= Date.now() - turnStart;
         spoken = join(spoken, text);
         substantive = true;
       }

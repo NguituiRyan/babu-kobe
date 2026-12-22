@@ -32,7 +32,9 @@ export const config = {
     /** Once the stream is going, give up if it then goes quiet this long. */
     stallTimeoutMs: num("LLM_STALL_TIMEOUT_MS", 8000),
     /** Say a short "Hmm..." if nothing has been heard on this turn after this long (0 = never). */
-    fillerAfterMs: num("FILLER_AFTER_MS", 1200),
+    fillerAfterMs: num("FILLER_AFTER_MS", 650),
+    /** Log one latency line per Claude turn (first sound, Claude's first word, each round's timing and cache use). */
+    logLatency: env("LOG_LATENCY", "0") === "1",
     /** At most this many Claude turns per UTC day across all calls; after that the offline brain answers. */
     dailyTurnCap: num("LLM_DAILY_TURN_CAP", 3000),
   },
@@ -98,6 +100,12 @@ export const config = {
     /** Simulator calls per IP per hour at all (a hard limit). */
     simPerIpPerHour: num("SIM_MAX_PER_IP_PER_HOUR", 60),
     maxPendingCallbacks: num("CALLBACK_MAX_PENDING", 200),
+    /**
+     * Reverse proxies in front of the app that each add one X-Forwarded-For entry
+     * (Azure App Service and Render: 1; with Cloudflare in front as well: 2; none: 0).
+     * Per-IP limits trust only that many entries from the right; the rest can be forged.
+     */
+    trustProxyHops: Math.max(0, Math.floor(num("TRUST_PROXY_HOPS", 1))),
   },
 };
 

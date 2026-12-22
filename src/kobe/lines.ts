@@ -34,10 +34,32 @@ export function toolFiller(tool: string | undefined, lang: Lang): string {
   }
 }
 
-const THINKING = { en: ["Hmm...", "Ahh...", "Mmm, mmm..."], sw: ["Mmm...", "Ahh...", "Eheh..."] };
+// An old tortoise's murmurs while he thinks. Sounds only, no words, so they never
+// contradict what he says next. Cycled through so two turns in a row differ.
+const THINKING = {
+  en: ["Hmm...", "Ahh...", "Mmm, mmm...", "Hmm, hmm...", "Aaah...", "Mmm..."],
+  sw: ["Mmm...", "Ahh...", "Eheh...", "Hmm...", "Ahaa...", "Mmm, mmm..."],
+};
 
 /** Said when Claude has been thinking for a while and nothing has been heard yet; the n-th one in a call. */
 export const thinkingFiller = (lang: Lang, n = 0) => THINKING[lang][n % THINKING[lang].length]!;
+
+// A murmur at the start of Claude's reply: "Hmm,", "Ahh...", "Mmm, mmm", "Aha!", "Eheh".
+const LEADING_MURMUR = /^\s*(?:(?:h+m+|m{2,}|a+h+a*|e+h+e+h+)(?![\p{L}'])[\s.,!?…-]*)+/iu;
+
+/**
+ * Claude's opening words with any leading murmur removed, for when the line has
+ * just said one ("Hmm... Hmm, let me see" becomes "Hmm... Let me see").
+ */
+/** True once enough of Claude's opening has arrived to tell whether it starts with a murmur. */
+export function openingDecided(head: string): boolean {
+  return head.length >= 32 || /^[^\p{L}]*\p{L}+[^\p{L}]/u.test(head.replace(LEADING_MURMUR, ""));
+}
+
+export function dropLeadingMurmur(text: string): string {
+  const rest = text.replace(LEADING_MURMUR, "");
+  return rest === text ? text : rest.replace(/^\p{Ll}/u, (c) => c.toUpperCase());
+}
 
 /** The caller has gone quiet: a gentle nudge that fits where the game stands. */
 export function nudgeLine(s: CallState): string {

@@ -9,6 +9,7 @@ import { ClaudeLlm } from "../src/agent/llm.ts";
 import { config } from "../src/config.ts";
 import { MemoryStore } from "../src/store/json.ts";
 import { SimCall, newVisitor, startKobe } from "./helpers.ts";
+import { beginTurn, endTurn, printLatency } from "./live-latency.ts";
 
 if (config.llm.mode !== "claude") {
   console.error("Smoke test needs Claude: set ANTHROPIC_API_KEY (and LLM_MODE=claude) in .env.");
@@ -21,7 +22,6 @@ const store = new MemoryStore();
 const k = await startKobe({ store, llm: new ClaudeLlm(), timing: { fillerAfterMs: config.llm.fillerAfterMs } });
 const visitor = newVisitor();
 const key = `visitor:${visitor}`;
-const timings: { turn: string; ms: number | null }[] = [];
 const failures: string[] = [];
 
 function check(what: string, fn: () => void) {
@@ -36,8 +36,9 @@ function check(what: string, fn: () => void) {
 
 // 4 s of quiet ends a turn: a reply after a language switch comes in a second model round.
 async function turn(call: SimCall, text: string, quietMs = 4000) {
+  beginTurn();
   const r = await call.sayAll(text, quietMs, 45000);
-  timings.push({ turn: text, ms: r.firstTokenMs });
+  endTurn(text, r.firstTokenMs);
   console.log(`\n  caller: ${text}\n  kobe (${r.firstTokenMs ?? "?"} ms): ${r.reply}`);
   return r.reply;
 }
@@ -118,11 +119,7 @@ try {
   await k.close();
 }
 
-const ms = timings.map((t) => t.ms).filter((x): x is number => x !== null).sort((a, b) => a - b);
-const median = ms.length ? (ms.length % 2 ? ms[(ms.length - 1) / 2]! : (ms[ms.length / 2 - 1]! + ms[ms.length / 2]!) / 2) : NaN;
-console.log("\n=== Time to first word (first sound on the line, often a short filler; simulator only, no phone STT/TTS)");
-for (const t of timings) console.log(`  ${String(t.ms ?? "-").padStart(6)} ms  ${t.turn.slice(0, 60)}`);
-console.log(`  median ${Math.round(median)} ms, p90 ${ms[Math.floor(ms.length * 0.9)] ?? "-"} ms, max ${ms.at(-1) ?? "-"} ms over ${ms.length} turns`);
+printLatency();
 
 // Exit non-zero on any failed check, after stdout has drained (a pipe can lose the tail otherwise).
 const code = failures.length ? 1 : 0;

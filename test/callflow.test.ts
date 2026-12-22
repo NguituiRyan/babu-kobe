@@ -5,6 +5,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { riddle } from "../src/game/riddles.ts";
+import { dropLeadingMurmur, openingDecided } from "../src/kobe/lines.ts";
 import { MemoryStore } from "../src/store/json.ts";
 import type { MessageParam } from "../src/agent/llm.ts";
 import type { CallerMemory } from "../src/store/types.ts";
@@ -476,7 +477,64 @@ describe("model failures", () => {
       const { call } = await SimCall.open(k.ws, newVisitor());
       const r = await call.sayAll("hello", 150);
       assert.ok(r.firstTokenMs! < 300, `first sound after ${r.firstTokenMs} ms`);
-      assert.match(r.reply, /^Hmm\.\.\. Aah, Amani!$/);
+      // Claude's own "Aah," straight after the line's "Hmm..." is dropped: one murmur, not two.
+      assert.equal(r.reply, "Hmm... Amani!");
+      await call.hangUp();
+    } finally {
+      await k.close();
+    }
+  });
+
+  it("drops only a murmur at the start of Claude's words, never real words", () => {
+    assert.equal(dropLeadingMurmur("Hmm, let me see..."), "Let me see...");
+    assert.equal(dropLeadingMurmur("Mmm, mmm... Haya!"), "Haya!");
+    assert.equal(dropLeadingMurmur("Hmm..."), "");
+    for (const keep of ["Haya, sikiliza...", "Eeeh! You are right", "Ehe, ndiyo", "Amani!", "Hapo zamani za kale"]) assert.equal(dropLeadingMurmur(keep), keep);
+    // Held back only until the first real word is complete.
+    assert.equal(openingDecided("Hmm, let"), false);
+    assert.equal(openingDecided("Hmm, let "), true);
+    assert.equal(openingDecided("Haya,"), true);
+  });
+
+  it("at most one murmur per turn, even when the round after a tool is slow too", async () => {
+    const llm = new FakeLlm((n) =>
+      n === 0
+        ? { firstDelayMs: 250, text: ["Ahh, "], tool: { name: "switch_language", input: { lang: "sw" } } }
+        : { firstDelayMs: 250, text: ["Haya, tuongee Kiswahili. ", "Kitendawili au hadithi?"] },
+    );
+    const k = await startKobe({ llm, timing: { fillerAfterMs: 80 } });
+    try {
+      const { call } = await SimCall.open(k.ws, newVisitor());
+      const r = await call.sayAll("Tuongee Kiswahili", 800);
+      assert.equal(r.reply, "Hmm... Haya, tuongee Kiswahili. Kitendawili au hadithi?");
+      await call.hangUp();
+    } finally {
+      await k.close();
+    }
+  });
+
+  it("the murmur changes from one slow turn to the next", async () => {
+    const llm = new FakeLlm(() => ({ firstDelayMs: 200, text: ["Mmm, ", "what a question, mjukuu."] }));
+    const k = await startKobe({ llm, timing: { fillerAfterMs: 60 } });
+    try {
+      const { call } = await SimCall.open(k.ws, newVisitor());
+      const a = await call.sayAll("Babu?", 200);
+      const b = await call.sayAll("Babu, are you there?", 200);
+      assert.equal(a.reply, "Hmm... What a question, mjukuu.");
+      assert.equal(b.reply, "Ahh... What a question, mjukuu.");
+      await call.hangUp();
+    } finally {
+      await k.close();
+    }
+  });
+
+  it("a quick first word gets no murmur at all", async () => {
+    const llm = new FakeLlm(() => ({ text: ["Hmm, ", "Amani! Karibu."] }));
+    const k = await startKobe({ llm, timing: { fillerAfterMs: 400 } });
+    try {
+      const { call } = await SimCall.open(k.ws, newVisitor());
+      const r = await call.sayAll("hello", 150);
+      assert.equal(r.reply, "Hmm, Amani! Karibu.");
       await call.hangUp();
     } finally {
       await k.close();

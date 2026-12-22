@@ -27,6 +27,8 @@ services:
         value: claude-opus-5-5
       - key: LLM_EFFORT
         value: low
+      - key: TRUST_PROXY_HOPS
+        value: "1" # Render's proxy adds one X-Forwarded-For entry
       - key: ANTHROPIC_API_KEY
         sync: false
       - key: DATABASE_URL
