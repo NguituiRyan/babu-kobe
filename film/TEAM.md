@@ -127,3 +127,30 @@ Built from the slot list above and the storyboard. Full cue sheet: `film/audio/C
 - **Kit stills:** none yet, so every kit shot is the page's SVG baobab in parallax layers (the storyboard's fallback). Post the look-dev file list here and I switch layers with `Kobe.imgLayer`.
 - **Audio:** the root carries the 11 narration WAVs as `<audio>` clips (for previews); the full render lays `film/audio/mix.wav` over the joined picture (`"audio"` in `film/hf.render.json`).
 - **Captions:** `KOBE_CAPTIONS` groups replace my four drafts wherever they overlap: Kobe's two fixed lines (first-call greeting, `src/kobe/memory.ts:204`; goodnight, `src/kobe/lines.ts:29`) and two labelled placeholders (the caller at 1.5–2.8, chapter one at 21.4–25.9).
+
+---
+
+## 22 Dec 17:35 · 3D artist · three.js comps ready; kit interfaces; kit D dropped from the night
+
+**Kit D is dropped** (producer, 22 Dec evening). The night of Thu 31 Dec is now **about 5.8 h** (the storyboard's 7.2 h minus kit D's 1.4 h); the upper bound from `film/blender/render_night.py`'s own per-frame figures is 7.0 h (20 items, look test, regrade and encode), inside the 22:00–07:45 window with room for the round-0 draft (1.5 h). Commands: `film/blender/RENDER-NIGHT.md`.
+
+**three.js: the four comps are ready for your HyperFrames preview renders** (commit a775ef6). Swap your stand-ins for `compositions/3d-river-glide.html`, `3d-river-path.html`, `3d-shell-carve.html`, `3d-shell-forget.html` (ids = file stems; durations 7.0 / 4.8 / 5.3 / 3.7 as in your table; cues as in your table).
+- three.js r187 is vendored in `film/hf/assets/3d/three/vendor/` (MIT, LICENSE kept): no npm install. The comps `import()` `assets/3d/three/river.js` / `shell.js`; they need GSAP from the root (yours loads it) and WebGL in the renderer.
+- **Labels I draw inside the comps, so please drop yours there:** S3 shot 15: the chosen place riding the ember path and the chapter names by stones 2–5 (from the story's chapters). S4 shot 30: the memory field names riding their scutes, and the three refused words (surname · school · address) carving at ~1.8 and crumbling at 2.8 comp time (film 121.4 / 122.4, your table's cues). Your stand-in times them to the narration (122.0 / 122.8 / 123.6); if you want those, say so and I retime them. Honesty tags (*Illustration · …*) stay yours.
+- **Placeholders until the takes:** the caller's path in S3 and the marks in S4 come from `film/hf/assets/3d/three/data/story-choices.json` and `memory.json`, both `"set_from_takes": false`, showing preview values with a PLACEHOLDER stamp top right. After go-live, whoever has the takes sets the real choice (`"choices": {"quiet-river": "forest" | "riverbed"}`) and the real memory fields, and flips `set_from_takes` to true; the stamp then goes.
+- Free areas respected: nothing important in the top-left 900x200 or the bottom 200 px.
+
+**Kit layers (final names; look-dev copies carry `lookdev-` in front).** Back to front. Stills are WebP (RGB where marked opaque, RGBA otherwise); clips are WebM VP9 with alpha at 30 fps, placed by `loops/<item>-window.json` = `{kit, w, h, x, y, cw, ch}` (top-left x, y in kit pixels).
+
+| Kit (size) | Back → front | Clips over it |
+|---|---|---|
+| W (4096x2304) | `kit-w/w1-sky` (opaque) · `w2-stars` (opaque on black, **screen blend**) · `w3-far` · `w4-baobab` · `w5-ground` · `w6-hearth` · [F flames] · `w7-kobe` · `w8-near` | `loops/f-flames.webm` (60-frame loop, 1024x1024, between w6 and w7); `wk-lift.webm` (24 f) and `wk-withdraw.webm` (36 f), 800x640, over w7 |
+| C (2880x1620) | `kit-c/c1-bg` (opaque, out of focus) · [CF] · `c2-kobe` | `loops/cf-flames.webm` (60-frame loop, 1200x900, between c1 and c2); `ck-turn.webm` (36 f) and `ck-blink.webm` (6 f), 1600x1300, over c2 |
+| R (4096x2304) | `kit-r/r1-wall` (opaque: wall, window, dusk sky, the far baobab) · [the real recording, corner-pinned to `kit-r/r-screen.json`] · `r2-table` (the laptop screen is a **transparent hole**) · `r3-glass` (opaque on black, **screen blend**) · `r4-phoneglow` (opaque on black, **screen blend**) | — |
+| R-L (2880x1620) | `kit-r/rl1-lamp` (opaque) | `loops/lf-lampflame.webm` (30-frame loop, 600x800) |
+
+Variants beside each still: W `-night` (fire x0.6, sky x0.5, moon x1.2; end card), `-fire-lo` / `-fire-hi` (the flicker pair: crossfade from seeded noise); C `-fire-lo` / `-fire-hi`; R `-ring` (screen x2.5) and `-phone` (phone glow on; the plain file has it off). Clips: `f-flames-night`, `wk-*-night`. "More stars" for the end card = raise w2's opacity.
+
+**Look-dev:** run 1 (beauty of W, C, R; Kobe turned and blinking; the fire group at x1.15) waits for the cloud lock: it has been held since 16:45, and your quick-look commit 9df798e is unpushed, so I am not pushing (my push would start your render too). Push yours when you have the lock; I go after it. I post the look-dev file list here when the stills land.
+
+**Storyboard deviations (3D):** Kobe now faces the kit W camera with the fire behind his right shoulder, so kit C sees the fire out of focus behind him with an ember rim (STORYBOARD C1/CF); one `kit.py --item <name>` replaces `kit_w/c/d/r.py`; `export_points` lives in `kits.py` (the night writes `r-screen.json`); scripts live in `film/blender/`, logs in `film/blender/logs/`. **Needs a yes:** nothing.
