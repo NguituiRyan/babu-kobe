@@ -1,0 +1,334 @@
+{
+ "N01": {
+  "file": "01-call-and-answer.wav",
+  "film_start": 8.0,
+  "film_end": 16.832,
+  "cues": [
+   {
+    "text": "In Kenya, a story starts with a call and an answer.",
+    "start": 8.035,
+    "end": 11.38
+   },
+   {
+    "text": "Babu Kobe is a grandfather tortoise you can phone, for riddles and for stories.",
+    "start": 11.74,
+    "end": 17.065
+   }
+  ],
+  "phrases": [
+   [
+    8.035,
+    11.08
+   ],
+   [
+    11.74,
+    14.645
+   ],
+   [
+    14.97,
+    15.62
+   ],
+   [
+    15.805,
+    16.765
+   ]
+  ]
+ },
+ "N02": {
+  "file": "02-in-the-story.wav",
+  "film_start": 17.3,
+  "film_end": 20.009,
+  "cues": [
+   {
+    "text": "Tell him your first name, and you are in the story.",
+    "start": 17.34,
+    "end": 20.16
+   }
+  ],
+  "phrases": [
+   [
+    17.34,
+    18.455
+   ],
+   [
+    18.74,
+    19.86
+   ]
+  ]
+ },
+ "N03": {
+  "file": "03-choice.wav",
+  "film_start": 38.5,
+  "film_end": 41.913,
+  "cues": [
+   {
+    "text": "Your choice goes onto the story map, and into his memory.",
+    "start": 38.535,
+    "end": 42.09
+   }
+  ],
+  "phrases": [
+   [
+    38.535,
+    40.405
+   ],
+   [
+    40.73,
+    41.79
+   ]
+  ]
+ },
+ "N04": {
+  "file": "04-town.wav",
+  "film_start": 43.5,
+  "film_end": 48.279,
+  "cues": [
+   {
+    "text": "Riddles have their own rules.",
+    "start": 43.525,
+    "end": 45.535
+   },
+   {
+    "text": "If you are stumped, you must give the riddler a town.",
+    "start": 45.645,
+    "end": 48.5
+   }
+  ],
+  "phrases": [
+   [
+    43.525,
+    45.235
+   ],
+   [
+    45.645,
+    46.415
+   ],
+   [
+    46.655,
+    48.2
+   ]
+  ]
+ },
+ "N05": {
+  "file": "05-call-again.wav",
+  "film_start": 70.7,
+  "film_end": 72.471,
+  "cues": [
+   {
+    "text": "Hang up. Then call him again.",
+    "start": 70.75,
+    "end": 72.645
+   }
+  ],
+  "phrases": [
+   [
+    70.75,
+    72.345
+   ]
+  ]
+ },
+ "N06": {
+  "file": "06-promise.wav",
+  "film_start": 92.5,
+  "film_end": 94.036,
+  "cues": [
+   {
+    "text": "He keeps his promises.",
+    "start": 92.56,
+    "end": 94.205
+   }
+  ],
+  "phrases": [
+   [
+    92.56,
+    93.905
+   ]
+  ]
+ },
+ "N07": {
+  "file": "07-character.wav",
+  "film_start": 105.5,
+  "film_end": 107.057,
+  "cues": [
+   {
+    "text": "And he stays who he is.",
+    "start": 105.58,
+    "end": 107.245
+   }
+  ],
+  "phrases": [
+   [
+    105.58,
+    106.945
+   ]
+  ]
+ },
+ "N08": {
+  "file": "08-privacy.wav",
+  "film_start": 119.6,
+  "film_end": 127.152,
+  "cues": [
+   {
+    "text": "Children may call, so he never asks for a surname, a school or an address.",
+    "start": 119.63,
+    "end": 124.65
+   },
+   {
+    "text": "Forget me deletes everything he remembers.",
+    "start": 124.92,
+    "end": 127.385
+   }
+  ],
+  "phrases": [
+   [
+    119.63,
+    120.645
+   ],
+   [
+    120.85,
+    122.555
+   ],
+   [
+    122.795,
+    124.35
+   ],
+   [
+    124.92,
+    127.085
+   ]
+  ]
+ },
+ "N09": {
+  "file": "09-why.wav",
+  "film_start": 128.6,
+  "film_end": 139.821,
+  "cues": [
+   {
+    "text": "Grandparents once taught language and wit by the evening fire.",
+    "start": 128.65,
+    "end": 132.49
+   },
+   {
+    "text": "Now many live far away, and children grow up without Kiswahili stories.",
+    "start": 132.765,
+    "end": 137.565
+   },
+   {
+    "text": "Every family already has a phone.",
+    "start": 137.835,
+    "end": 140.05
+   }
+  ],
+  "phrases": [
+   [
+    128.65,
+    132.19
+   ],
+   [
+    132.765,
+    134.3
+   ],
+   [
+    134.62,
+    137.265
+   ],
+   [
+    137.835,
+    139.75
+   ]
+  ]
+ },
+ "N10": {
+  "file": "10-how-built.wav",
+  "film_start": 140.4,
+  "film_end": 158.832,
+  "cues": [
+   {
+    "text": "Claude plays Babu Kobe.",
+    "start": 140.435,
+    "end": 142.265
+   },
+   {
+    "text": "Code keeps the game honest: it tells the story as written,",
+    "start": 142.535,
+    "end": 146.42
+   },
+   {
+    "text": "picks the riddles, and judges every guess.",
+    "start": 146.46,
+    "end": 149.285
+   },
+   {
+    "text": "Twilio ConversationRelay carries each call.",
+    "start": 149.65,
+    "end": 152.55
+   },
+   {
+    "text": "And if Claude needs a moment, the old tortoise murmurs a thoughtful hmm,",
+    "start": 152.695,
+    "end": 156.775
+   },
+   {
+    "text": "so you are never left in silence.",
+    "start": 156.815,
+    "end": 159.065
+   }
+  ],
+  "phrases": [
+   [
+    140.435,
+    141.965
+   ],
+   [
+    142.535,
+    144.205
+   ],
+   [
+    144.665,
+    146.265
+   ],
+   [
+    146.46,
+    148.985
+   ],
+   [
+    149.65,
+    152.25
+   ],
+   [
+    152.695,
+    154.045
+   ],
+   [
+    154.225,
+    156.52
+   ],
+   [
+    156.815,
+    158.765
+   ]
+  ]
+ },
+ "N11": {
+  "file": "11-close.wav",
+  "film_start": 159.3,
+  "film_end": 162.649,
+  "cues": [
+   {
+    "text": "Babu Kobe. Call him tonight, and bring a town to give.",
+    "start": 159.35,
+    "end": 162.88
+   }
+  ],
+  "phrases": [
+   [
+    159.35,
+    160.225
+   ],
+   [
+    160.595,
+    162.58
+   ]
+  ]
+ }
+}

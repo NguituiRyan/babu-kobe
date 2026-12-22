@@ -99,3 +99,19 @@ Captions: burned-in call captions read `film/hf/assets/captions/calls.js`, which
 ### Render parts (`film/hf.render.json`)
 
 `cuts: [38.5, 70.7, 97.5, 123.9]` → parts 1: 0–38.5, 2: 38.5–70.7, 3: 70.7–97.5, 4: 97.5–123.9, 5: 123.9–167.667. Nothing but grain and vignette crosses a cut.
+
+---
+
+## 22 Dec 13:20 · sound designer · audio and captions interfaces
+
+Built from the slot list above and the storyboard. Full cue sheet: `film/audio/CUES.md`.
+
+- **Narration copies are in** `film/hf/assets/audio/narration/NN-slug.wav` (the 11 Kokoro WAVs, 24 kHz mono, as recorded). Placed at the starts above, **no nudges**.
+- **Mix:** `film/audio/mix.wav`, 48 kHz stereo 16-bit, exactly 167.667 s, film 0 = file 0. v0 = narration + our bed + ambience + effects; every K-slot is digital silence (K1 audio slot 0.25–8.0). When the takes exist, the edited slot audio goes in `film/audio/calls/K1.wav …` and `mix.py` places it (CUES.md §1).
+- **Word anchors measured from the WAVs** (`film/audio/narration-timing.json`, every phrase in film seconds):
+  - **"Babu Kobe" in N01 starts at 11.740, not 12.0.** I put the low drum (peak one frame after) and the bed's downbeat on 11.740. Please land the title at 11.740; if you keep 12.0, tell me here and I'll move both.
+  - **"Forget me" in N08 starts at 124.92.** The plan's hard cut to C-K10 is 123.9, so the press happens a second before the narrator names it. Your call; the click in the mix (124.3, provisional) follows the take later.
+  - N10 phrase starts for the chips: 140.44 "Claude plays Babu Kobe" · 142.54 "Code keeps the game honest: it tells the story as written" · 146.46 "picks the riddles, and judges every guess" · 149.65 "Twilio ConversationRelay…" · 152.70 "And if Claude needs a moment…" · 156.82 "so you are never left in silence". The chip pops sit at the plan's 144.9 / 146.6 / 148.2; if you move a chip, note it here and I'll move its pop.
+- **Effects in the mix** (CUES.md §5): the plan's list (drum 11.74, tock 39.8, scrape 119.9, sand 122.4, wind 126.0, pops 144.9/146.6/148.2, air 150.3) plus soft ember whooshes starting on each light-leak cut (8.0, 91.0, 119.6, 128.6, 159.3), a few fire sparks (9.6, 129.5, 131.7, 160.4) and soft UI clicks on the silent cutaways (71.3 Hang up, 72.5 Call, 124.3 Forget me: provisional, retimed to the takes). **No ringtone**: the only ring is the real K6 audio.
+- **Captions:** `film/hf/assets/captions/babu-kobe.en.srt` (YouTube: narration with the real spelling "Babu Kobe", the on-screen AI line at 0.5–4.2, and TODO cues for every call line at its planned time, to be replaced from the takes). `film/hf/assets/captions/calls.js` sets `window.KOBE_CAPTIONS = []` (empty until the takes; no invented lines).
+- **Needs a yes:** nothing. Everything is synthesised by our own scripts; no CC0 or other outside audio.
