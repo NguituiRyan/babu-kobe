@@ -86,6 +86,22 @@ export class PostgresStore implements Store {
     const r = await this.pool.query<{ n: string }>("select count(*)::text as n from kobe_callbacks where status = 'scheduled'");
     return Number(r.rows[0]?.n ?? 0);
   }
+  async forgetIdle(cutoffIso: string) {
+    const r = await this.pool.query<{ callers: number; callbacks: number }>(
+      `with gone as (
+         delete from kobe_callers c
+         where coalesce(greatest((c.data->>'lastCallAt')::timestamptz, (c.data->>'firstCallAt')::timestamptz), c.updated_at) < $1::timestamptz
+           and not exists (select 1 from kobe_callbacks j where j.memory_key = c.key and j.status in ('scheduled', 'ringing'))
+         returning c.key
+       ), their_jobs as (
+         delete from kobe_callbacks j using gone where j.memory_key = gone.key returning j.id
+       )
+       select (select count(*) from gone)::int as callers, (select count(*) from their_jobs)::int as callbacks`,
+      [cutoffIso],
+    );
+    const old = await this.pool.query("delete from kobe_callbacks where status not in ('scheduled', 'ringing') and updated_at < $1::timestamptz", [cutoffIso]);
+    return { callers: r.rows[0]?.callers ?? 0, callbacks: (r.rows[0]?.callbacks ?? 0) + (old.rowCount ?? 0) };
+  }
   async close() {
     await this.pool.end();
   }

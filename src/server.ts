@@ -4,6 +4,7 @@
 import { ClaudeLlm } from "./agent/llm.ts";
 import { createApp } from "./app.ts";
 import { browserCallingEnabled, config, twilioEnabled } from "./config.ts";
+import { startRetention } from "./retention.ts";
 import { openStore } from "./store/index.ts";
 
 const store = await openStore();
@@ -17,11 +18,13 @@ kobe.server.listen(config.port, () => {
   console.log(`  twilio: ${twilioEnabled() ? `on (${config.publicUrl})${browserCallingEnabled() ? ", browser calling on" : ""}` : "off: the page uses the built-in simulator"}`);
 });
 kobe.scheduler.start();
+const stopRetention = startRetention(store, config.limits.memoryRetentionDays);
 
 let stopping = false;
 const stop = async () => {
   if (stopping) return;
   stopping = true;
+  stopRetention();
   await kobe.close();
   await store.close();
   process.exit(0);

@@ -82,9 +82,24 @@ export interface Store {
   jobsWithStatus(status: CallbackStatus): Promise<CallbackJob[]>;
   deleteJobsFor(memoryKey: string): Promise<void>;
   countScheduled(): Promise<number>;
+  /**
+   * Retention: forgets every caller last heard from before `cutoffIso` (their
+   * memory and their callbacks), unless a callback for them is still to ring,
+   * and drops finished callbacks older than the cutoff.
+   */
+  forgetIdle(cutoffIso: string): Promise<{ callers: number; callbacks: number }>;
 
   close(): Promise<void>;
 }
+
+/** When this caller was last heard from: their last call, else their first. */
+export function lastHeardAt(m: CallerMemory): number {
+  const times = [m.lastCallAt, m.firstCallAt].map((t) => (t ? Date.parse(t) : NaN)).filter(Number.isFinite);
+  return times.length ? Math.max(...times) : Date.parse(m.updatedAt);
+}
+
+/** A callback that has not finished yet. */
+export const stillToRing = (j: CallbackJob) => j.status === "scheduled" || j.status === "ringing";
 
 export function newMemory(key: string, now: Date, lang: Lang = "en"): CallerMemory {
   return {

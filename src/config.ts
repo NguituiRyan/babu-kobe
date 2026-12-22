@@ -100,6 +100,8 @@ export const config = {
     /** Simulator calls per IP per hour at all (a hard limit). */
     simPerIpPerHour: num("SIM_MAX_PER_IP_PER_HOUR", 60),
     maxPendingCallbacks: num("CALLBACK_MAX_PENDING", 200),
+    /** A caller not heard from for this many days is forgotten (memory and callbacks). Checked at start-up and daily. */
+    memoryRetentionDays: Math.max(1, num("MEMORY_RETENTION_DAYS", 60)),
     /**
      * Reverse proxies in front of the app that each add one X-Forwarded-For entry
      * (Azure App Service and Render: 1; with Cloudflare in front as well: 2; none: 0).

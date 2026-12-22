@@ -373,6 +373,9 @@ export class KobeSession implements CallHost {
     await this.store.deleteMemory(key);
     this.state.memory = newMemory(key, this.now(), this.state.lang);
     this.state.forgotten = true;
+    this.state.activeRiddle = null;
+    this.state.lastRiddle = null;
+    this.pendingJob = null;
     await this.pushMemory();
   }
 

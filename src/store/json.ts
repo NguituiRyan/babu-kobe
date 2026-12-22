@@ -4,7 +4,7 @@
 
 import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
 import path from "node:path";
-import { normalizeMemory, type CallbackJob, type CallbackStatus, type CallerMemory, type Store } from "./types.ts";
+import { lastHeardAt, normalizeMemory, stillToRing, type CallbackJob, type CallbackStatus, type CallerMemory, type Store } from "./types.ts";
 
 interface FileShape {
   version: 1;
@@ -62,6 +62,26 @@ export class MemoryStore implements Store {
   }
   async countScheduled() {
     return Object.values(this.data.callbacks).filter((j) => j.status === "scheduled").length;
+  }
+  async forgetIdle(cutoffIso: string) {
+    const cutoff = Date.parse(cutoffIso);
+    const waiting = new Set(Object.values(this.data.callbacks).filter(stillToRing).map((j) => j.memoryKey));
+    const gone = new Set<string>();
+    for (const [key, m] of Object.entries(this.data.callers)) {
+      if (!waiting.has(key) && lastHeardAt(m) < cutoff) {
+        delete this.data.callers[key];
+        gone.add(key);
+      }
+    }
+    let callbacks = 0;
+    for (const [id, j] of Object.entries(this.data.callbacks)) {
+      if (gone.has(j.memoryKey) || (!stillToRing(j) && Date.parse(j.updatedAt) < cutoff)) {
+        delete this.data.callbacks[id];
+        callbacks++;
+      }
+    }
+    if (gone.size || callbacks) await this.persist();
+    return { callers: gone.size, callbacks };
   }
   async close() {}
   protected async persist() {}

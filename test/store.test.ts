@@ -4,6 +4,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { after, describe, it } from "node:test";
 import { JsonFileStore, MemoryStore } from "../src/store/json.ts";
+import { forgetIdleCallers, startRetention } from "../src/retention.ts";
 import { newMemory, type CallbackJob, type Store } from "../src/store/types.ts";
 
 const dir = mkdtempSync(path.join(tmpdir(), "kobe-store-"));
@@ -49,9 +50,64 @@ async function exercise(store: Store) {
   assert.equal(await store.getMemory("visitor:a"), null);
 }
 
+/** Retention: 60 days without a call forgets a caller, phone or browser alike. */
+async function exerciseRetention(store: Store) {
+  const now = new Date("2026-12-21T15:00:00Z");
+  const daysAgo = (d: number) => new Date(now.getTime() - d * 86_400_000).toISOString();
+  const caller = async (key: string, lastCallDaysAgo: number) => {
+    const m = newMemory(key, new Date(daysAgo(lastCallDaysAgo + 30)));
+    m.lastCallAt = daysAgo(lastCallDaysAgo);
+    m.name = "Amani";
+    await store.saveMemory(m);
+  };
+  await caller("phone:+254700000061", 61);
+  await caller("visitor:old", 90);
+  await caller("phone:+254700000059", 59);
+  await caller("phone:+254700000070", 70);
+  await store.saveJob({ ...job("cb_old_done", "phone:+254700000061", daysAgo(62), "answered"), updatedAt: daysAgo(62) });
+  await store.saveJob({ ...job("cb_recent_done", "phone:+254700000059", daysAgo(59), "missed"), updatedAt: daysAgo(59) });
+  // Someone with a callback still to ring is kept until it has rung.
+  await store.saveJob({ ...job("cb_waiting", "phone:+254700000070", daysAgo(-1)), updatedAt: daysAgo(64) });
+
+  const r = await forgetIdleCallers(store, 60, now);
+  // A shared test database may hold other old rows; the file and memory stores hold only these.
+  if (store.kind === "postgres") assert.ok(r.callers >= 2 && r.callbacks >= 1, JSON.stringify(r));
+  else assert.deepEqual(r, { callers: 2, callbacks: 1 });
+  assert.equal(await store.getMemory("phone:+254700000061"), null);
+  assert.equal(await store.getMemory("visitor:old"), null);
+  assert.equal((await store.jobsFor("phone:+254700000061")).length, 0);
+  assert.equal((await store.getMemory("phone:+254700000059"))?.name, "Amani");
+  assert.deepEqual((await store.jobsFor("phone:+254700000059")).map((j) => j.id), ["cb_recent_done"]);
+  assert.equal((await store.getMemory("phone:+254700000070"))?.name, "Amani");
+  for (const key of ["phone:+254700000059", "phone:+254700000070"]) {
+    await store.deleteJobsFor(key);
+    await store.deleteMemory(key);
+  }
+}
+
 describe("storage", () => {
   it("in-memory store", async () => {
     await exercise(new MemoryStore());
+  });
+
+  it("retention forgets callers not heard from in 60 days, and their callbacks", async () => {
+    await exerciseRetention(new MemoryStore());
+    const file = path.join(dir, "retention.json");
+    const s = await JsonFileStore.open(file);
+    await exerciseRetention(s);
+    await s.close();
+    assert.doesNotMatch(readFileSync(file, "utf8"), /\+254700000061/, "gone from the file too");
+  });
+
+  it("retention runs at start-up, without waiting for the first day", async () => {
+    const store = new MemoryStore();
+    const m = newMemory("phone:+254700000099", new Date("2026-09-01T10:00:00Z"));
+    m.lastCallAt = "2026-09-01T10:00:00.000Z";
+    await store.saveMemory(m);
+    const stop = startRetention(store, 60, () => new Date("2026-12-21T15:00:00Z"));
+    for (let i = 0; i < 50 && (await store.getMemory(m.key)); i++) await new Promise((r) => setTimeout(r, 10));
+    stop();
+    assert.equal(await store.getMemory(m.key), null);
   });
 
   it("JSON file store persists across reopen", async () => {
@@ -118,6 +174,7 @@ describe("storage", () => {
     await s.deleteJobsFor("visitor:b");
     await exercise(s);
     await s.deleteJobsFor("visitor:b");
+    await exerciseRetention(s);
     await s.close();
   });
 });

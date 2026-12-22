@@ -65,7 +65,7 @@ const R = {
   yes: /\b(yes|yeah|yep|sure|ok|okay|please|ndiyo|ndio|sawa|haya|go on|continue|endelea|tuendelee|iendelee)\b/,
   no: /\b(no|nope|hapana|not now|later|baadaye)\b/,
   goOn: /\b(go on|continue|carry on|endelea|tuendelee|iendelee|what happened next|then what|and then|sorry|pole|keep going|finish)\b/,
-  forget: /\b(forget me|forget everything|delete my|nisahau|futa kumbukumbu)\b/,
+  forget: /\b(forget me|forget about me|forget my name|forget everything|forget all about me|delete my|delete me|erase my|nisahau|usinikumbuke|futa kumbukumbu|futa jina langu)\b/,
   // Personal details a child might volunteer; Kobe never needs them.
   private:
     /\b(surname|last name|family name|jina la ukoo|school|schools|shule|academy|primary|nasoma|i live|we live|lives? (in|at|near|on)|living (in|at|near)|stay (in|at|near)|my house|my address|address|estate|road|street|naishi|ninaishi|tunaishi|anaishi|my number|phone number|namba yangu|years old|miaka)\b/,

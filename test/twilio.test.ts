@@ -148,6 +148,24 @@ describe("Twilio webhooks and the relay socket", () => {
     await c.hangUp();
   });
 
+  it("a phone caller who says 'forget about me' is erased: memory, callbacks, and nothing written back by the rest of the call", async () => {
+    const from = "+254700000777";
+    const c = await phoneCall(from);
+    await c.say("My name is Zawadi");
+    await c.say("please call me back in 5 minutes");
+    assert.equal((await k.store.getMemory(`phone:${from}`))?.name, "Zawadi");
+    assert.equal((await k.store.jobsFor(`phone:${from}`)).length, 1);
+    assert.match(await c.say("Babu, please forget about me"), /float away/);
+    assert.equal(await k.store.getMemory(`phone:${from}`), null);
+    assert.equal((await k.store.jobsFor(`phone:${from}`)).length, 0);
+    await c.say("My name is Zawadi");
+    await c.hangUp();
+    assert.equal(await k.store.getMemory(`phone:${from}`), null, "nothing came back after the call");
+    const again = await phoneCall(from);
+    assert.doesNotMatch(again.greeting, /Zawadi/);
+    await again.hangUp();
+  });
+
   it("a made-up browser identity is turned away", async () => {
     const res = await webhook("/twiml/inbound", { From: "client:kobe_../../etc/passwd" });
     assert.match(await res.text(), /could not be connected/);
