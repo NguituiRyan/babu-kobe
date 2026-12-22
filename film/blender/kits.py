@@ -7,7 +7,8 @@ a layer is complete behind what stands in front of it and nothing tears open whe
 
 Kit W  wide under the baobab, 28 mm, 0.4 m off the ground, 4096x2304   layers w1..w8 (+ F flames loop, WK actions)
 Kit C  Kobe close, 85 mm f/2 on his eye, 2880x1620                       layers c1 (background), c2 (Kobe)  (+ CF, CK)
-Kit D  dt: 50 mm tall frame 2304x6144 that the camera rises through        layers dt1..dt4
+Kit D  DROPPED 22 Dec evening (shots 33-35 use kits W and R); its cameras and layers stay defined here, unrendered
+       dt: 50 mm tall frame 2304x6144 that the camera rises through        layers dt1..dt4
        dw: 24 mm from high above, 4096x2304                               layers dw1..dw3
 Kit R  the caller's room, 35 mm, 4096x2304                               layers r1..r4; rl: 85 mm on the lamp flame (+ LF)
 """
@@ -68,11 +69,20 @@ def build_all():
     cams = {}
     # W: 28 mm, 0.4 m up, verticals kept straight with a lens shift; focus on Kobe
     cams["w"] = camera("cam_w", (0, 0, .4), (.9, 20, .4), 28, 2.8, focus=eyeL, shift=(0, .18))
-    # C: 85 mm f/2, 1.2 m from his face, a three-quarter view from his left front, just above his eye line. He faces
-    # frame left toward the fire (the warm key comes from frame left), the moon rims him from behind right, the baobab
-    # stands soft behind him; he sits on the right third with room to look into.
-    cpos = head + Vector((-.62, -1.0, .05)); clook = head + Vector((-.10, .06, -.03))
+    # C: 85 mm f/2, 1.25 m from his face, just above his eye line, with the fire out of focus BEHIND him (STORYBOARD:
+    # C1 'fire stones, all out of focus', CF 'the fire out of focus behind Kobe'): the camera sits on the far side of
+    # his head from the fire, swung 15 deg to the side that shows more of his face. The fire rims him in ember; a soft
+    # cool fill from the camera side (moon group) gives his face and eye a catchlight. Head on the right third, the
+    # fire's blur at the left third; his CK turn (+28 deg, toward his left) brings him round into the lens.
+    fire_c = Vector((W.FIRE.x, W.FIRE.y, head.z + .2)); facing = Vector((-math.sin(math.radians(W.KOBE_HEADING)), math.cos(math.radians(W.KOBE_HEADING)), 0))
+    d = (head - fire_c); d.z = 0; d.normalize()
+    opts = [Matrix.Rotation(math.radians(s * 15), 3, "Z") @ d for s in (1, -1)]
+    dirc = max(opts, key=lambda v: v.dot(facing))
+    cpos = head + dirc * 1.25 + Vector((0, 0, .06))
+    fwd = (head - cpos).normalized(); clook = cpos + Matrix.Rotation(math.radians(2.9), 3, "Z") @ fwd    # head lands at x ~ 0.62
     cams["c"] = camera("cam_c", cpos, clook, 85, 2.0, focus=eyeL)
+    fill = light("kobe_fill", "AREA", head + dirc * 1.7 + Vector((0, 0, .55)), 10.0, hexlin("lavender"), .8, look=head, lightgroup="moon")
+    fill["group"] = "light"
     # D-tall: 50 mm on a tall frame, from the fire up through the canopy to the stars
     cams["dt"] = camera("cam_dt", (.4, 4.2, 1.0), (1.27, 14.16, 6.54), 50, 4.0, focus=(W.FIRE.x, W.FIRE.y, .3))
     # D-wide: 24 mm from high behind; the baobab small on its rise, the plain and its lights, the far town's glow
@@ -99,6 +109,7 @@ def apply(kit, layer=None, sc=None):
         groups = L["groups"]; W.set_sky(L.get("sky", 0), L.get("stars", 0)); sc.render.film_transparent = not L.get("opaque", False)
     black = bool(L and L.get("black")); only = L.get("light_only") if L else None
     for o in bpy.data.objects:
+        if o.type == "LIGHT": o.visible_camera = False; continue               # area lights never show as cards in frame
         g = o.get("group")
         if g is None or g == "light": continue
         o.visible_camera = g in groups
@@ -108,7 +119,7 @@ def apply(kit, layer=None, sc=None):
         if o.type == "LIGHT":
             base = o.get("energy0", o.data.energy); o["energy0"] = base
             o.data.energy = base if (not only or o.lightgroup == only) else 0.0
-    RM.set_phone(only == "phone")
+    RM.set_phone(kit in ("r", "rl"))          # the room always renders with the phone lit: regrade.py turns its group to 0 for 'dusk'
     return sc
 
 

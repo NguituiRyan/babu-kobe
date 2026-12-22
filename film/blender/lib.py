@@ -391,30 +391,41 @@ def setup_grade(sc, gains=None):
         print("GRADE: compositor grade skipped:", repr(e)); return None
 
 
-def recombine(tree, outputs, gains):
-    """Sum of light-group passes x gains. Pass sockets are found by name ('Combined_fire', or containing 'fire')."""
-    acc = None; found = []
+def mix(tree, mode, a, b=None, value=None):
+    """a <mode> b on colour sockets (b a socket, or value an RGBA tuple). Blender 4 MixRGB or Blender 5 Mix. Unclamped."""
+    if "CompositorNodeMixRGB" in dir(bpy.types):
+        n = tree.nodes.new("CompositorNodeMixRGB"); n.blend_type = mode; n.use_clamp = False
+        fac, ia, ib, out = n.inputs[0], n.inputs[1], n.inputs[2], n.outputs[0]
+    else:
+        n = tree.nodes.new("ShaderNodeMix"); n.data_type = "RGBA"; n.blend_type = mode; n.clamp_factor = False
+        if hasattr(n, "clamp_result"): n.clamp_result = False
+        fac, ia, ib, out = n.inputs[0], n.inputs[6], n.inputs[7], n.outputs[2]
+    fac.default_value = 1.0; tree.links.new(a, ia)
+    if b is not None: tree.links.new(b, ib)
+    else: ib.default_value = value
+    return out
+
+
+def find_pass(outputs, g):
+    """A light group's pass socket ('Combined_fire', or a name containing both)."""
+    socks = outputs.values() if isinstance(outputs, dict) else outputs
+    return next((o for o in socks if o.name in (f"Combined_{g}", g) or (g in o.name and "Combined" in o.name)), None)
+
+
+def recombine(tree, outputs, gains, prep=None):
+    """beauty + sum((gain - 1) x light-group pass). Equals the beauty when every gain is 1, keeps any light outside the
+    groups, and touches only the groups that change. prep(socket) may denoise a pass first (light-group passes are not
+    denoised by Cycles). Returns the new image socket, or None if no pass was found."""
+    acc = outputs["Image"]; found = []
     for g, k in gains.items():
-        sock = next((o for o in outputs if o.name in (f"Combined_{g}", g) or (g in o.name and "Combined" in o.name)), None)
-        if sock is None: print("GRADE: no light-group pass for", g, [o.name for o in outputs]); continue
-        found.append(g)
-        mul = tree.nodes.new("CompositorNodeMixRGB") if "CompositorNodeMixRGB" in dir(bpy.types) else None
-        if mul is None:  # Blender 5: use the shader-style Mix node shared with the compositor
-            mul = tree.nodes.new("ShaderNodeMix"); mul.data_type = "RGBA"; mul.blend_type = "MULTIPLY"; mul.clamp_factor = False
-            mul.inputs[0].default_value = 1.0; tree.links.new(sock, mul.inputs[6]); mul.inputs[7].default_value = (k, k, k, 1.0); m_out = mul.outputs[2]
-        else:
-            mul.blend_type = "MULTIPLY"; mul.use_clamp = False; mul.inputs[0].default_value = 1.0
-            tree.links.new(sock, mul.inputs[1]); mul.inputs[2].default_value = (k, k, k, 1.0); m_out = mul.outputs[0]
-        if acc is None: acc = m_out; continue
-        add = tree.nodes.new("CompositorNodeMixRGB") if "CompositorNodeMixRGB" in dir(bpy.types) else None
-        if add is None:
-            add = tree.nodes.new("ShaderNodeMix"); add.data_type = "RGBA"; add.blend_type = "ADD"; add.clamp_factor = False
-            add.inputs[0].default_value = 1.0; tree.links.new(acc, add.inputs[6]); tree.links.new(m_out, add.inputs[7]); acc = add.outputs[2]
-        else:
-            add.blend_type = "ADD"; add.use_clamp = False; add.inputs[0].default_value = 1.0
-            tree.links.new(acc, add.inputs[1]); tree.links.new(m_out, add.inputs[2]); acc = add.outputs[0]
-    print("GRADE: recombined light groups", found)
-    return acc
+        if abs(k - 1.0) < 1e-6: continue
+        sock = find_pass(outputs, g)
+        if sock is None: print("GRADE: no light-group pass for", g, [getattr(o, "name", o) for o in outputs]); continue
+        if prep: sock = prep(sock)
+        acc = mix(tree, "ADD", acc, mix(tree, "MULTIPLY", sock, value=(k - 1.0, k - 1.0, k - 1.0, 1.0)))
+        found.append(f"{g} x{k:g}")
+    print("GRADE: recombined light groups", found or "none changed")
+    return acc if found else None
 
 
 def args():

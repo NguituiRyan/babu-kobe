@@ -14,14 +14,15 @@ import world_s1 as W
 T0 = time.time()
 A = args()
 SETS = {
-    # a: first look. beauty of every 16:9 kit, Kobe close turned and mid-blink, and the light-group recombination path
-    "a": {1: ("w", None, {}), 2: ("c", None, {}), 3: ("r", None, {}), 4: ("dw", None, {}),
-          5: ("c", None, {"turn": 1.0, "blink": .5}), 7: ("w", None, {"gains": {"fire": 1.15, "moon": 1.0, "sky": 1.0, "homes": 1.0}})},
-    # b: the layers, for layout (kit W 1-8, kit C 11-12, kit R 21-24, D-wide 31-33)
+    # a: first look. beauty of kits W, C and R, Kobe close turned and mid-blink, and the light-group regrade path (fire x1.15)
+    # (kit D was dropped on 22 Dec evening: shots 33-35 use kit W and the room)
+    "a": {1: ("w", None, {}), 2: ("c", None, {}), 3: ("r", None, {}),
+          5: ("c", None, {"turn": 1.0, "blink": .5}), 7: ("w", None, {"gains": {"fire": 1.15}})},
+    # b: the layers, for layout (kit W 1-8, kit C 11-12, kit R 21-24)
     "b": {**{i: ("w", f"w{i}", {}) for i in range(1, 9)}, 11: ("c", "c1", {}), 12: ("c", "c2", {}),
-          21: ("r", "r1", {}), 22: ("r", "r2", {}), 23: ("r", "r3", {}), 24: ("r", "r4", {}), 31: ("dw", "dw1", {}), 32: ("dw", "dw2", {}), 33: ("dw", "dw3", {})},
-    # t: the tall D frame (its own resolution in the json)
-    "t": {1: ("dt", None, {}), 2: ("dt", "dt2", {}), 3: ("dt", "dt3", {})},
+          21: ("r", "r1", {}), 22: ("r", "r2", {}), 23: ("r", "r3", {}), 24: ("r", "r4", {})},
+    # c: Kobe close only (for iterating on him): beauty, turned to camera, mid-blink, lifted
+    "c": {1: ("c", None, {}), 2: ("c", None, {"turn": 1.0}), 3: ("c", None, {"blink": .7}), 4: ("c", None, {"lift": 1.0})},
 }
 FRAMES = SETS[A.get("set", "a")]
 
@@ -36,11 +37,10 @@ for fc in K.fcurves(rig):
 grades = {"plain": setup_grade(sc)}
 if hasattr(sc, "compositing_node_group"):
     plain = sc.compositing_node_group
-    grades["lg"] = setup_grade(sc, {"fire": 1.15, "moon": 1.0, "sky": 1.0, "homes": 1.0, "lamp": 1.0, "screen": 1.0, "phone": 1.0, "window": 1.0})
+    grades["lg"] = setup_grade(sc, {"fire": 1.15})
     sc.compositing_node_group = plain
-# tracked points for HyperFrames: the laptop screen's corners and the far lights (1920x1080 pixels of the frame)
-sc["track"] = json.dumps({**{n: n for n in ("scr_tl", "scr_tr", "scr_br", "scr_bl", "baobab_top")},
-                          **{f"farlight_{k:02d}": f"farlight_{k:02d}" for k in range(12)}})
+# tracked points for HyperFrames: the laptop screen's corners (1920x1080 pixels of the frame)
+sc["track"] = json.dumps({n: n for n in ("scr_tl", "scr_tr", "scr_br", "scr_bl")})
 
 
 def per_frame(scene, *a):
@@ -55,6 +55,6 @@ def per_frame(scene, *a):
 
 bpy.app.handlers.frame_change_pre.append(per_frame)
 print(f"LOOKDEV built in {time.time() - T0:.1f}s; objects {len(bpy.data.objects)}; frames {sorted(FRAMES)}", flush=True)
-for kit in ("r", "dw"):
+for kit in ("r",):
     try: print("POINTS", kit, json.dumps(KT.export_points(kit, "points", (1920, 1080))))
     except Exception as e: print("POINTS failed", kit, repr(e))

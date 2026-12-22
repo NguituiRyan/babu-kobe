@@ -40,6 +40,30 @@ def m_wood(name="table_wood", base="#4a2c1c"):
     N.set(Base_Color=col, Roughness=N.mixf(fib, .38, .55), Coat_Weight=.25, Coat_Roughness=.2, Normal=N.bump(fib, .15, .002)); return m
 
 
+def m_lampflame():
+    """A kerosene wick flame on a card: blue root, white-yellow core, orange skin, soft edges. lamp_t (0..1) is a seamless
+    1 s loop (sway and stretch from whole sine periods); kit.py keys it for LF."""
+    m = bpy.data.materials.new("lamp_flame"); N = Nodes(m)
+    for n in list(N.t.nodes):
+        if n.type == "BSDF_PRINCIPLED": N.t.nodes.remove(n)
+    u, v, _ = N.xyz(N.uv()); t = N.value("lamp_t", 0.0); tau = 6.283185
+    x = (u - .5) * 2
+    stretch = 1 + (t * tau * 2 + .5).sin() * .05 + (t * tau * 3).sin() * .025          # 2 and 3 cycles a second
+    vv = v / stretch
+    sway = ((t * tau).sin() * .07 + (t * tau * 2 + 1.0).sin() * .035) * vv * vv          # the tip moves, the root stays
+    w = (vv.pow(.6) * 3.14159).sin().max(0.0) * .5 + .015                               # teardrop: widest a third up, a point on top
+    d = (x - sway * 2).abs() / w
+    mask = d.smooth(1.0, .55) * vv.smooth(0, .05) * (1 - vv.smooth(.85, 1.0))
+    core = d.smooth(.55, .05) * vv.smooth(.08, .22) * (1 - vv.smooth(.45, .8))
+    col = N.cramp(mask * .55 + core * .45, [(0, "#c4471f"), (.35, "#e8743b"), (.6, "#f2a541"), (.85, "#f6e7c8"), (1, "#fff6e0")])
+    blue = (1 - vv.smooth(.0, .16)) * mask
+    col = N.mix(blue * .8, col, (.18, .26, .9, 1.0))
+    em = N.node("ShaderNodeEmission", Color=col, Strength=mask * 30 + core * 40)
+    tr = N.node("ShaderNodeBsdfTransparent")
+    N.output(N.node("ShaderNodeMixShader", i0=mask.clamp(), i1=tr, i2=em))
+    m.cycles.emission_sampling = "NONE"; return m
+
+
 def build_room():
     coll = collection("room")
     plaster = m_plaster(); floor_m, _ = material("floor", "#2a1a14", .7); frame_m = m_wood("window_wood", "#3a2216")
@@ -122,9 +146,9 @@ def build_room():
     for sx in (-1, 1):
         V, F = tube_mesh([lp + Vector((sx * .07, 0, .07)), lp + Vector((sx * .075, 0, .22)), lp + Vector((sx * .04, 0, .31))], [.004, .004, .004], seg=6)
         S.append(mesh_obj(f"lamp_wire{sx}", V, F, tin, coll, "room_set", smooth=180))
-    fl_m, Nf = emitter("lamp_flame", "#f2a541", 18.0, sample=False)
-    fv = [(-.009, 0, 0), (.009, 0, 0), (.006, 0, .03), (0, 0, .042), (-.006, 0, .03)]
-    flame = mesh_obj("lamp_flame", [lp + Vector((0, 0, .15)) + Vector(v) for v in fv], [(0, 1, 2, 3, 4)], fl_m, coll, "lampflame", smooth=0)
+    fl_m = m_lampflame()                                                          # a 2.4 x 5 cm card on the wick, facing the room
+    fv = [(-.012, 0, -.004), (.012, 0, -.004), (.012, 0, .046), (-.012, 0, .046)]
+    flame = mesh_obj("lamp_flame", [lp + Vector((0, 0, .15)) + Vector(v) for v in fv], [(0, 1, 2, 3)], fl_m, coll, "lampflame", smooth=0, uvs=[(0, 0), (1, 0), (1, 1), (0, 1)])
     flame.lightgroup = "lamp"; flame.visible_shadow = False
     # lights: one group each, so regrade.py can make 'ring' (screen x2.5) and 'phone' (phone glow on)
     L = {}

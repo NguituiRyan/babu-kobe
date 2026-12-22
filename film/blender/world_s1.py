@@ -15,7 +15,7 @@ from lib import *
 TREE = Vector((3.0, 15.0, 0.0))     # baobab trunk axis
 SVG_M = 0.034                          # metres per unit of the page's 360x300 baobab drawing (public/index.html)
 FIRE = Vector((-0.30, 10.0, 0.0))
-KOBE = Vector((1.00, 9.55, 0.0)); KOBE_HEADING = 90.0      # facing -x, toward the fire
+KOBE = Vector((1.00, 9.55, 0.0)); KOBE_HEADING = 207.0     # facing the kit W camera, a little to its right; the fire sits behind his right shoulder (ember rim)
 MOON = (26.0, 12.0)                 # azimuth (deg, + = right of the kit W view), elevation (deg)
 CITY_AZ = -28.0
 SEED = 7
