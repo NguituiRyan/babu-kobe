@@ -57,7 +57,7 @@ export async function loadJSON(url) {
 export async function fontsReady() {
   if (!document.fonts) return;
   try {
-    await Promise.all(["700 64px 'EB Garamond'", "italic 400 64px 'EB Garamond'", "600 40px 'Nunito'", "700 40px 'Nunito'"].map((f) => document.fonts.load(f)));
+    await Promise.all(["700 64px 'EB Garamond'", "400 64px 'EB Garamond'", "700 40px 'Nunito'"].map((f) => document.fonts.load(f)));
     await document.fonts.ready;
   } catch (e) { /* the system fallback fonts are used */ }
 }

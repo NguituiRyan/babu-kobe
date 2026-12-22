@@ -159,7 +159,7 @@ export async function build(canvas, opts = {}) {
   }
 
   // ---- labels: the page's field names ride their scutes (drawn crisp after the lens blur)
-  const labels = marks.map((m) => ({ m: post.hudText(m.label, 0, 0, { size: 24, weight: 600, family: SANS, color: PAL.cream }), p: m.d.centre }));
+  const labels = marks.map((m) => ({ m: post.hudText(m.label, 0, 0, { size: 24, weight: 700, family: SANS, color: PAL.cream }), p: m.d.centre }));
   if (!real) post.hudText("PLACEHOLDER · the marks are copied from the real memory panel after go-live", W - 40, 36, { size: 22, weight: 700, family: SANS, color: PAL.cream, opacity: 0.85, align: "right" });
   const v3 = new THREE.Vector3();
   function placeLabel(L, a) {
