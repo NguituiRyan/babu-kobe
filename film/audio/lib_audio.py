@@ -173,6 +173,8 @@ K_SLOTS = [  # (id, audio in, audio out)
     ("K1", 0.25, 8.0), ("K2", 20.5, 38.5), ("K3", 48.7, 70.7), ("K4", 73.0, 85.0),
     ("K5", 85.0, 91.0), ("K6", 94.5, 105.5), ("K7", 107.6, 119.6), ("K8", 163.2, 166.2),
 ]
+NSTART = {nid: start for nid, _, start in NARRATION}
+KSLOT = {k: (a, b) for k, a, b in K_SLOTS}
 
 
 def speech_segments(x: np.ndarray, sr: int, floor_db: float = -38.0, min_gap: float = 0.11):

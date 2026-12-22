@@ -35,15 +35,14 @@ PIECES = {
     "N07": ["And he stays who he is."],
     "N08": ["Children may call, so he never asks for a surname, a school or an address.",
             "Forget me deletes everything he remembers."],
+    # N09 and N10 as re-voiced on 22 Dec evening (STORYBOARD.md "Change, 22 Dec evening" 4-5).
     "N09": ["Grandparents once taught language and wit by the evening fire.",
-            "Now many live far away, and children grow up without Kiswahili stories.",
-            "Every family already has a phone."],
-    "N10": ["Claude plays Babu Kobe.",
+            "Now many live far away,",
+            "and their grandchildren grow up without Kiswahili stories.",
+            "Any phone can call Babu Kobe."],
+    "N10": ["Claude plays Babu Kobe, and Twilio ConversationRelay carries his voice.",
             "Code keeps the game honest: it tells the story as written,",
-            "picks the riddles, and judges every guess.",
-            "Twilio ConversationRelay carries each call.",
-            "And if Claude needs a moment, the old tortoise murmurs a thoughtful hmm,",
-            "so you are never left in silence."],
+            "picks the riddles, and judges every guess."],
     "N11": ["Babu Kobe. Call him tonight, and bring a town to give."],
 }
 
@@ -58,12 +57,16 @@ TODO = [
     ("K1", 1.50, 2.80, "scripted", "Amani: Babu, tell me a story!"),
     ("K1", 2.80, 3.40, "take", "Babu Kobe: (filler, as heard)"),
     ("K1", 3.40, 4.20, "take", "Babu Kobe: Paukwa! [A story!]"),
-    ("K1", 4.20, 4.90, "scripted", "Amani: Pakawa! [Let it come!]"),
+    ("K1", 4.20, 4.90, "scripted", "Amani: Pakawa! [Tell it!]"),
     ("K1", 4.90, 8.00, "take", "Babu Kobe: (his lead-in; mjukuu wangu [my grandchild])"),
-    ("K2", 20.50, 26.50, "fixed", "Babu Kobe: Chapter one: The River Goes Quiet. Long ago, in a dry year, "
-                                  "the river by my baobab grew so thin that it stopped singing."),
-    ("K2", 26.50, 31.10, "fixed", "Babu Kobe: And a clever child called Amani came with an empty calabash."),
-    ("K2", 31.10, 35.00, "fixed", "Babu Kobe: Which way, Amani? One: the Whispering Forest. Two: the dry riverbed."),
+    # K2 holds a real barge-in (22 Dec evening change 1): passage 1 is cut short by the caller.
+    # (times follow the motion designer's K2 card: barge-in at 26.5, "Haya..." and the choice at 31.1)
+    ("K2", 20.50, 26.50, "take", "Babu Kobe: Chapter one: The River Goes Quiet. Long ago, in a dry year, "
+                                 "the river by my baobab... (as far as the take goes)"),
+    ("K2", 26.50, 28.00, "take", "Amani: (talks over him mid-sentence, as heard)"),
+    ("K2", 28.00, 31.10, "take", "Babu Kobe: (stops and answers in a line, as heard)"),
+    ("K2", 31.10, 32.40, "take", "Babu Kobe: Haya, as I was saying... [Alright, as I was saying...]"),
+    ("K2", 32.40, 35.00, "fixed", "Babu Kobe: Which way, Amani? One: the Whispering Forest. Two: the dry riverbed."),
     ("K2", 35.00, 38.50, "take", "(pressed 1)"),
     ("K3", 48.70, 52.50, "take", "Babu Kobe: Kitendawili! [A riddle!] / Amani: Tega! [Set it!] / "
                                  "Babu Kobe: Haya, sikiliza... [Alright, listen...]"),
@@ -73,11 +76,14 @@ TODO = [
     ("K3", 61.00, 62.50, "take", "Babu Kobe: Nipe mji! [Give me a town!]"),
     ("K3", 62.50, 64.00, "scripted", "Amani: Nakupa mji wa Kisumu. [I give you the town of Kisumu.]"),
     ("K3", 64.00, 70.00, "fixed", "Babu Kobe: Asante! [Thank you!] Kisumu is mine now. Hehehe! The answer was: ..."),
-    ("K4", 73.00, 79.00, "take", "Babu Kobe: (his greeting by name, transcribed from the take)"),
-    ("K4", 79.00, 85.00, "take", "Babu Kobe: (what he recalls, transcribed from the take)"),
+    ("K4", 73.00, 79.00, "take", "Babu Kobe: (his greeting by name and the recall of Kisumu, from the take)"),
+    # Shot 23 is a real language switch (22 Dec evening change 2), subtitled.
+    ("K4", 79.00, 80.50, "scripted", "Amani: Tuongee Kiswahili. [Let's speak Kiswahili.]"),
+    ("K4", 80.50, 85.00, "take", "Babu Kobe: (his reply in Kiswahili, as heard [its English under it])"),
     ("K5", 85.00, 88.00, "scripted", "Amani: Please call me back in two minutes."),
     ("K5", 88.00, 91.00, "take", "Babu Kobe: (his promise and goodbye; Kwaheri [Goodbye])"),
-    ("K6", 94.50, 97.50, "take", "(the page rings: Babu Kobe is calling you back)"),
+    # A real handset rings on the table (22 Dec evening change 3); the ring is the take's own sound.
+    ("K6", 94.50, 97.50, "take", "(a phone rings on the table: Babu Kobe is calling back)"),
     ("K6", 97.50, 101.50, "fixed", "Babu Kobe: Hodi hodi, Amani! [Anyone home, Amani?] "
                                    "It is Babu Kobe, calling you back, just as I promised;"),
     ("K6", 101.50, 105.50, "fixed", "Babu Kobe: a computer gives me my voice. Are you ready, my grandchild?"),

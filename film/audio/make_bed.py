@@ -36,7 +36,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import soundfile as sf
 from lib_audio import (SR, FILM, HERE, n, add, pan_mono, filt, midi_hz, write, blocks, StreamSOS,
                        StreamConv, LoudMeter, finish_stem, save_levels, peak_mb, db,
-                       lufs, undb)
+                       lufs, undb, NSTART, KSLOT)
 
 SEED = 1966          # fixed
 BPM = 66.0
@@ -268,43 +268,59 @@ kal.append((T(f0, 3, 1), NOTE["A4"], .32, "osti"))
 kal.append((T(f0, 3, 2), NOTE["D5"], .42, "mel"))
 
 # Cue F2: why, and how it's built (N09, N10). The full theme, warmer, then motion.
-g0 = 128.6
-harmony(g0, [1], [C, AM7, FMAJ9, C, FMAJ9, G6SUS, AM7, FMAJ9], attack=1.2, bass_v=.55)
-mel(g0, 1, [(1, "E5", .60), (2.5, "G5", .55), (3, "A5", .66)])
-mel(g0, 2, [(1, "G5", .58), (2, "E5", .55), (4.5, "D5", .35)])
-mel(g0, 3, [(1, "D5", .56), (2.5, "C5", .50), (3, "A4", .55)])
-mel(g0, 4, [(1, "C5", .52), (3.5, "E5", .40), (4, "G5", .42)])
-mel(g0, 5, [(1, "E5", .55), (1.5, "G5", .50), (2, "A5", .58), (3, "C6", .62), (4, "A5", .50)])
-mel(g0, 6, [(1, "G5", .55), (2.5, "E5", .50), (3, "G5", .50)])
-mel(g0, 7, [(1, "G5", .52), (2, "E5", .50), (3, "D5", .50)])
-mel(g0, 8, [(1, "C5", .50), (2.5, "D5", .40), (3, "E5", .45)])
-for b, ch in zip(range(1, 9), [C, AM7, FMAJ9, C, FMAJ9, G6SUS, AM7, FMAJ9]):
-    beats = [1.5, 2.5, 3.5, 4.5] if b <= 4 else [1.5, 2, 2.5, 3.5, 4, 4.5]
-    osti(g0, b, ch, beats, .30 if b <= 4 else .27)
-for b in range(5, 9):                       # very quiet gourd shaker
-    for e in range(8):
-        shk.append((T(g0, b, 1 + e * 0.5), .55 if e % 2 else .32))
-fer = T(g0, 9, 1)                           # 157.69: held chord, "never left in silence"
-pads.append((fer - 0.15, 159.6, C, 1.0, 0.6))
+# It starts on N09 and resolves on a held C before N11; how many bars fit decides the
+# arrangement (8 in the 22 Dec plan; 6 or 7 once N10 is the short ~11 s line).
+F2_BARS = {   # bar: (chord, melody)
+    1: (C, [(1, "E5", .60), (2.5, "G5", .55), (3, "A5", .66)]),                  # the call
+    2: (AM7, [(1, "G5", .58), (2, "E5", .55), (4.5, "D5", .35)]),
+    3: (FMAJ9, [(1, "D5", .56), (2.5, "C5", .50), (3, "A4", .55)]),              # the answer
+    4: (C, [(1, "C5", .52), (3.5, "E5", .40), (4, "G5", .42)]),
+    5: (FMAJ9, [(1, "E5", .55), (1.5, "G5", .50), (2, "A5", .58), (3, "C6", .62), (4, "A5", .50)]),
+    6: (G6SUS, [(1, "G5", .55), (2.5, "E5", .50), (3, "G5", .50)]),
+    7: (AM7, [(1, "G5", .52), (2, "E5", .50), (3, "D5", .50)]),
+    8: (FMAJ9, [(1, "C5", .50), (2.5, "D5", .40), (3, "E5", .45)]),
+}
+F2_PLANS = {8: [1, 2, 3, 4, 5, 6, 7, 8],
+            7: [1, 2, 3, 4, 5, 6, (G6SUS, 7)],      # ... then G6sus under "G5 E5 D5" into the C
+            6: [1, 2, 3, 4, 5, (G6SUS, 7)]}
+g0 = NSTART["N09"]
+f2_n = int(min(8, max(6, (NSTART["N11"] - 0.9 - g0) // BAR)))
+if f2_n == 7:                                   # keep bar 6 off G6sus twice running
+    F2_BARS[6] = (AM7, F2_BARS[6][1])
+for b, item in enumerate(F2_PLANS[f2_n], start=1):
+    ch, items = F2_BARS[item] if isinstance(item, int) else (item[0], F2_BARS[item[1]][1])
+    t_b = T(g0, b, 1)
+    pads.append((t_b - 0.15, t_b + BAR, ch, 1.0, 1.2))
+    if b % 2:                                   # the low string every other bar
+        strs.append((t_b, ROOT[ch], .55))
+    mel(g0, b, items)
+    motion = b >= 5
+    osti(g0, b, ch, [1.5, 2, 2.5, 3.5, 4, 4.5] if motion else [1.5, 2.5, 3.5, 4.5], .27 if motion else .30)
+    if motion:                                  # very quiet gourd shaker
+        for e in range(8):
+            shk.append((T(g0, b, 1 + e * 0.5), .55 if e % 2 else .32))
+fer = T(g0, f2_n + 1, 1)                        # the held chord after "judges every guess"
+pads.append((fer - 0.15, NSTART["N11"] + 0.3, C, 1.0, 0.6))
 strs.append((fer, 36, .5))
 kal.append((fer, NOTE["C5"], .45, "mel"))
 kal.append((fer + 0.03, NOTE["E5"], .40, "mel"))
 kal.append((fer + 0.02, NOTE["G4"], .33, "osti"))
 
-# Cue F3: the close (N11). The last call; out by 163.0.
-h0 = 159.3
-pads.append((h0 - 0.3, 163.4, C, 0.9, 0.8))
+# Cue F3: the close (N11). The last call; out before K8.
+h0 = NSTART["N11"]
+pads.append((h0 - 0.3, KSLOT["K8"][0] + 0.2, C, 0.9, 0.8))
 strs.append((h0, 36, .5))
 mel(h0, 1, [(1, "E5", .55), (1.5, "G5", .50), (2, "A5", .60), (3, "G5", .50), (3.5, "E5", .48)])
 osti(h0, 1, C, [2.5, 4], .24)
 
 # Cue G: end card. The final answer, under a 1.2 s fade.
-pads.append((166.2, 168.5, C, 0.9, 0.3))
-strs.append((166.25, 36, .5))
-kal.append((166.25, NOTE["D5"], .45, "mel"))
-kal.append((166.70, NOTE["C5"], .42, "mel"))
-kal.append((167.15, NOTE["A4"], .38, "mel"))
-kal.append((167.17, NOTE["C5"], .36, "mel"))
+k8 = KSLOT["K8"][1]
+pads.append((k8, k8 + 2.3, C, 0.9, 0.3))
+strs.append((k8 + 0.05, 36, .5))
+kal.append((k8 + 0.05, NOTE["D5"], .45, "mel"))
+kal.append((k8 + 0.50, NOTE["C5"], .42, "mel"))
+kal.append((k8 + 0.95, NOTE["A4"], .38, "mel"))
+kal.append((k8 + 0.97, NOTE["C5"], .36, "mel"))
 
 # ------------------------------------------------------------------ render (streaming)
 # House rule: no process over 500 MB. Notes are rendered one at a time into 4 s blocks,
