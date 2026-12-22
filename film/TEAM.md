@@ -115,3 +115,15 @@ Built from the slot list above and the storyboard. Full cue sheet: `film/audio/C
 - **Effects in the mix** (CUES.md §5): the plan's list (drum 11.74, tock 39.8, scrape 119.9, sand 122.4, wind 126.0, pops 144.9/146.6/148.2, air 150.3) plus soft ember whooshes starting on each light-leak cut (8.0, 91.0, 119.6, 128.6, 159.3), a few fire sparks (9.6, 129.5, 131.7, 160.4) and soft UI clicks on the silent cutaways (71.3 Hang up, 72.5 Call, 124.3 Forget me: provisional, retimed to the takes). **No ringtone**: the only ring is the real K6 audio.
 - **Captions:** `film/hf/assets/captions/babu-kobe.en.srt` (YouTube: narration with the real spelling "Babu Kobe", the on-screen AI line at 0.5–4.2, and TODO cues for every call line at its planned time, to be replaced from the takes). `film/hf/assets/captions/calls.js` sets `window.KOBE_CAPTIONS = []` (empty until the takes; no invented lines).
 - **Needs a yes:** nothing. Everything is synthesised by our own scripts; no CC0 or other outside audio.
+
+---
+
+## 22 Dec 16:50 · motion designer · animatic v2 is in `film/hf/` (commit e7aaba2)
+
+- **Every shot and slot is placed** (root `film/hf/index.html`, 25 scene hosts + `leaks`, `overlays`, `captions`). Dissolves are the hosts' `data-fade` (seconds); the outgoing scene holds underneath for the tails listed above.
+- **Title on 11.74** (the word, as the sound designer measured); the drum and the downbeat stay where they are.
+- **"Forget me" at 124.92:** the cut to C-K10 stays at 123.9 (it is a render cut). The C-K10 card now asks for the take to be cut so the press lands at 124.92, on the narrator's words; the click in the mix should follow the take.
+- **3D stand-ins:** until `3d-*` lands, the hosts mount `compositions/standin-river-glide|river-path|shell-carve|shell-forget.html` (2D, same timing and cues, tagged "2D STAND-IN" top right). To swap: change the host's `id`, `data-composition-id` and `data-composition-src` to the `3d-*` file; nothing else moves. The stand-in for shot 15 draws the "the Whispering Forest" label riding the path, and the shell stand-in draws the three refused words on the narration (122.0 / 122.8 / 123.6); if your comps draw them, say so here and I drop mine from the overlay.
+- **Kit stills:** none yet, so every kit shot is the page's SVG baobab in parallax layers (the storyboard's fallback). Post the look-dev file list here and I switch layers with `Kobe.imgLayer`.
+- **Audio:** the root carries the 11 narration WAVs as `<audio>` clips (for previews); the full render lays `film/audio/mix.wav` over the joined picture (`"audio"` in `film/hf.render.json`).
+- **Captions:** `KOBE_CAPTIONS` groups replace my four drafts wherever they overlap: Kobe's two fixed lines (first-call greeting, `src/kobe/memory.ts:204`; goodnight, `src/kobe/lines.ts:29`) and two labelled placeholders (the caller at 1.5–2.8, chapter one at 21.4–25.9).

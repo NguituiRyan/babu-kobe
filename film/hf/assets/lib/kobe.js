@@ -174,7 +174,7 @@
     }
     function draw(t, src) {
       src = src || opts;
-      ctx.clearRect(0, 0, 1920, 1080);
+      ctx.clearRect(0, 0, cv.width, cv.height);
       for (var i = 0; i < P.length; i++) {
         var p = P[i], ph = ((t + p.off) % p.life) / p.life;
         var x = src.x + p.dx * (0.3 + ph) + Math.sin((t + p.off) * p.wf * 2.4) * p.wob * ph;
