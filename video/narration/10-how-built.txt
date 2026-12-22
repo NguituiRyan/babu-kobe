@@ -1,0 +1,1 @@
+Claude plays Babu Kohbeh. Code keeps the game honest: it tells the story as written, picks the riddles, and judges every guess. Twilio ConversationRelay carries each call. And if Claude needs a moment, the old tortoise murmurs a thoughtful hmm, so you are never left in silence.
