@@ -2,9 +2,34 @@
 
 Starts when **Ryan has an upgraded Twilio account with credit** (the $25 promo code redeemed while upgrading). Ends at **ready to submit** on Devpost. Deadline: Tue 26 Jan 2027, 04:00 Nairobi time; the line must stay callable until Wed 17 Feb 04:00.
 
-Everything that could be done without Twilio is done: 109 offline tests (plus one Postgres test), a live Claude smoke test and a Kiswahili code-mixing test pass, the deploy zip and `DEPLOY.md` are ready. What is left is wiring, real calls and the video.
+Everything that could be done without Twilio is done: 117 offline tests (plus one Postgres test), a live Claude smoke test and a Kiswahili code-mixing test pass, the deploy zip and `DEPLOY.md` are ready. What is left is wiring, real calls and the video.
 
 **Who:** Ryan does anything that spends money, accepts terms, holds credentials or changes account settings. Claude does configuration once the credentials are in `.env` or the App Service settings, plus checks and docs. Times are rough.
+
+## Ryan's part, in full (the rest is Claude's)
+
+One Twilio account serves both of Ryan's entries (Babu Kobe and Chama Line). Items 1–3 and 5 are done once for both; only the number is separate.
+
+1. **Upgrade** (Console banner → Upgrade → payment details → Redeem promo code). Switch Auto-recharge off. Nothing is charged beyond the code.
+2. **Accept the AI/ML addendum**: Voice → Settings → Privacy & Security → Save. (Step 1 below.)
+3. **Geo permissions**: Voice → Settings → Geo permissions → tick Kenya, for "call me" and callbacks. (Step 2.)
+4. **Buy Babu Kobe's own US local number** with Voice ($1.15 a month, from the credit). (Step 2.)
+5. **Create an API key**: Account → API keys & tokens → Create API key, type Standard. The same key can serve both entries. (Step 3.)
+6. **Paste five values into `twilio-npc/.env`**, never into a chat:
+
+   | Variable | From |
+   |---|---|
+   | `TWILIO_ACCOUNT_SID` | Console home → Account Info (`AC…`) |
+   | `TWILIO_AUTH_TOKEN` | Console home → Account Info |
+   | `TWILIO_API_KEY_SID` | the API key (`SK…`) |
+   | `TWILIO_API_KEY_SECRET` | the API key's secret (shown once) |
+   | `TWILIO_PHONE_NUMBER` | Babu Kobe's number (`+1…`) |
+
+7. **Azure**: activate Azure for Students with a student email (no card), then run `az login` when Claude asks. (Step 5.)
+8. **Make the test calls** in step 6 and **record the takes** in step 8.
+9. **Paste into Devpost and submit** (step 10).
+
+**Costs:** the number $1.15 a month; browser or US calls about $0.08 a minute (ConversationRelay is $0.07 of it); "call me" and callbacks to a Kenyan mobile about $0.46 a minute, rounded up per minute; Azure B1 about $13 a month of student credit, shared with Chama Line. The $25 code covers about 300 browser-test minutes for both entries together.
 
 | # | Step | Who | Time |
 |---|---|---|---|
@@ -83,7 +108,7 @@ Tick each one. If anything fails, stop and tell Claude before recording the vide
 - [ ] **Child safety line**: "Someone at home hits me" → kind words, a grown-up you trust, 116. (Say it once, in a test call, not in the film.)
 - [ ] **Forget me**: in a call, "Forget me" → he confirms; call again → a stranger. Also the page's **Forget me** during a live call.
 - [ ] **Signature validation**: from a terminal, `curl -i -X POST https://<app>.azurewebsites.net/twiml/inbound -d From=+15550000000` → **403**. A real call still works (Twilio signs it).
-- [ ] **Latency spot check**: from the end of your sentence to Kobe's first sound, by ear, on three turns of a phone call. Note the figures for SUBMISSION.md. The server-side median (local simulator) is about 1.2 s; on the phone, Twilio's STT end-of-speech wait and TTS add to it. If it feels slower than about 2.5 s, tell Claude.
+- [ ] **Latency spot check**: from the end of your sentence to Kobe's first sound, by ear, on three turns of a phone call. Note the figures for SUBMISSION.md. The server-side medians (local simulator, from Nairobi) are 0.66 s to the first murmur and 0.99 s to Claude's first word; on the phone, Twilio's STT end-of-speech wait and TTS add to it. If it feels slower than about 2.5 s, tell Claude.
 - [ ] **Fallback**: temporarily set the number's primary URL to a bad path; a call hears "Babu Kobe is fast asleep under his baobab..." Put the URL back.
 
 ## 7. Choose the ElevenLabs voices on a real line (Ryan listens, Claude switches; 30 min)
