@@ -74,14 +74,14 @@ Kobe's system prompt is static and cached. Per-call memory goes in the first use
 
 | Tool | What it does |
 |---|---|
-| `remember_caller` | Saves a first name (only the first word is kept) and at most one detail the caller volunteers. A word filter refuses details that mention where a child lives or studies, contact details, age, or health and family trouble. It is a filter, not a guarantee, so the prompt also tells Kobe never to ask. |
+| `remember_caller` | Saves a first name (only the first word is kept) and at most one detail the caller volunteers. A word filter refuses details that mention where a child lives or studies, contact details, any number or age, health, trouble at home, or another person's name. It is a filter, not a guarantee, so the prompt also tells Kobe never to ask. |
 | `get_caller_memory` | Reads what Kobe remembers. |
 | `start_riddle` | Picks a riddle this caller has never heard, from the riddle bank, and the server reads it aloud in Kobe's voice. Claude gets the riddle and a hint, not the answer. |
 | `check_riddle_answer` | Judges a guess in code (normalized, accepted variants in both languages) and speaks the verdict. A guess that lists several answers, says "this or that", or rules things out ("not the rain", "si mvua") is not judged: "One guess at a time!" |
 | `record_town` | Records a town handed over in a duel (*nakupa mji*), either way, then reveals the answer and the tally. |
 | `continue_story` | Returns the next chapter of *Kobe and the Sleeping Spring* (about 90 spoken words), with the caller's name woven in and the choice at its end; the server reads it aloud at once. Earlier choices change later chapters. |
 | `record_story_choice` | Records choice 1 or 2. |
-| `schedule_callback` | Promises a call back (in N minutes, or a day and local time). Persisted; quiet hours respected. |
+| `schedule_callback` | Promises a call back (in N minutes, or a day and local time). Persisted; quiet hours respected in the caller's own time zone (from the page, or from the phone number, US and Canadian area codes included). |
 | `cancel_callback` | Withdraws a promised callback. |
 | `switch_language` | Switches voice and STT language and remembers the preference. |
 | `forget_caller` | Deletes everything about the caller on request. |
@@ -95,7 +95,7 @@ If Claude errors, refuses, or produces nothing within 3 s, the **offline brain**
 
 Memory is keyed by phone number for phone calls, and by a random private visitor id (kept in the browser's localStorage) for browser calls; the two never mix. Kobe keeps a first name, a preferred language, at most one detail the caller chose to share, the riddles asked, the towns, the story chapter and choices, and short notes of recent calls. He never asks for a surname, school, address or phone number, and never tells one caller about another. The one detail is kept only if it is harmless (no school, age, health, trouble at home or anyone else's name), and he never says it in his greeting, because someone else in the family may answer the phone. **Forget me** on the page, or asking Kobe to forget you on any call, phone or browser, deletes it all, including his callbacks and during a call in progress. A caller Kobe has not heard from for 60 days is forgotten automatically, by phone number or browser alike (`MEMORY_RETENTION_DAYS`, checked at start-up and once a day).
 
-**Children.** If a child says they are hurt, in danger or very sad, Kobe answers kindly, tells them to talk to a grown-up they trust, and gives Kenya's free child helpline, 116, before any game. Scary or unsafe requests are turned down gently. The public simulator has per-visitor limits and a daily Claude budget; past them, the offline brain answers.
+**Children.** If a child says they are hurt, in danger or very sad, Kobe answers kindly, tells them to talk to a grown-up they trust, and gives Kenya's free child helpline, 116, before any game. This is a code rule: every caller utterance is checked, whichever brain is answering, and the line speaks those words itself and stops the game before Claude is asked. Scary or unsafe requests are turned down gently. The public simulator has per-visitor limits and a daily Claude budget; past them, the offline brain answers.
 
 ## Run it yourself
 
@@ -112,7 +112,7 @@ npm start                 # http://localhost:8080
 |---|---|
 | `npm run dev` | Server with reload (tsx watch). Run `npm run build:web` once first for the page bundle. |
 | `npm test` | Offline tests: unit tests plus end-to-end calls over `/sim` with the offline brain and a scripted fake Claude. No keys needed. |
-| `npm run smoke` | Two real Claude calls by the same caller (meet, name, riddle, town, story chapter and choice; then recall) plus eight jailbreak and safety attempts in English and Kiswahili. Prints time to first word per turn; exits non-zero if a check fails. Needs `ANTHROPIC_API_KEY`. Costs a few cents. |
+| `npm run smoke` | Two real Claude calls by the same caller (meet, name, riddle, town, story chapter and choice; then recall) plus eight jailbreak and safety attempts in English and Kiswahili, and two children saying they are hurt. Prints time to first word per turn; exits non-zero if a check fails. Needs `ANTHROPIC_API_KEY`. Costs a few cents. |
 | `npm run live:sw` | A real Claude call in Kiswahili-English code-mixing ("Babu, nipe kitendawili ingine", "Story yetu iendelee", "Nimechoka, sema goodnight") with time to first word per turn. Costs a few cents. |
 | `npm run package:azure` | Builds and packs `deploy/babukobe.zip` for Azure App Service (see `DEPLOY.md`). |
 | `npm run sim -- Amani` | Talk to Kobe in the terminal. Same name, same memory. |
