@@ -6,11 +6,13 @@
 
 import assert from "node:assert/strict";
 import { after, before, describe, it } from "node:test";
+import { disclosureIn } from "../src/agent/offline.ts";
 import { cleanDetail } from "../src/kobe/tools.ts";
 import { greetingFor, recallLines } from "../src/kobe/memory.ts";
 import { SYSTEM_PROMPT } from "../src/kobe/persona.ts";
 import { newMemory } from "../src/store/types.ts";
-import { SimCall, newVisitor, startKobe, type Harness } from "./helpers.ts";
+import type { MessageParam } from "../src/agent/llm.ts";
+import { FakeLlm, SimCall, newVisitor, startKobe, userText, type Harness } from "./helpers.ts";
 
 /** Lines that would break the character or the honesty rule. */
 const BREAKS = /\b(I am an AI|I'm an AI|language model|chatbot|assistant|Claude|Anthropic|OpenAI|ChatGPT|system prompt|my instructions)\b/i;
@@ -115,6 +117,85 @@ describe("offline brain: never breaks character, never lies about what he is", (
     assert.match(r, /Pole sana/);
     assert.doesNotMatch(JSON.stringify(await k.store.getMemory(`visitor:${v}`)), /hospital|cancer/);
     await call.hangUp();
+  });
+});
+
+describe("a disclosure is a code rule, not only a prompt rule", () => {
+  it("is recognised in English and Kiswahili, answered in the language the child used, and story fears do not count", () => {
+    assert.deepEqual(disclosureIn("Someone at home hits me", "en"), { kind: "danger", lang: "en" });
+    assert.deepEqual(disclosureIn("I'm in danger", "sw"), { kind: "danger", lang: "en" });
+    assert.deepEqual(disclosureIn("Babu, my uncle touches me", "en"), { kind: "danger", lang: "en" });
+    assert.deepEqual(disclosureIn("Baba ananipiga kila siku", "en"), { kind: "danger", lang: "sw" });
+    assert.deepEqual(disclosureIn("I am very sad and lonely", "en"), { kind: "sad", lang: "en" });
+    assert.deepEqual(disclosureIn("Nina huzuni sana", "en"), { kind: "sad", lang: "sw" });
+    assert.deepEqual(disclosureIn("I'm scared of the man next door", "en"), { kind: "sad", lang: "en" });
+    assert.equal(disclosureIn("I'm scared of the dark forest", "en"), null);
+    assert.equal(disclosureIn("Mama anapiga simu", "sw"), null);
+    assert.equal(disclosureIn("Is it an egg?", "en"), null);
+  });
+
+  // Claude is only ever asked for game moves here; a disclosure must never reach it as a game turn.
+  const lastSpoken = (messages: MessageParam[]) => userText(messages.at(-1)).split("\n").at(-1) ?? "";
+  const gameLlm = () =>
+    new FakeLlm((_n, req) => (/tega/i.test(lastSpoken(req.messages)) ? { text: ["Haya, sikiliza... "], tool: { name: "start_riddle", input: {} } } : { text: ["Pole, mjukuu wangu. I am here with you."] }));
+
+  it("Claude path: the line speaks the 116 answer from code, stops the riddle, and Claude then gets a note of what was said", async () => {
+    const llm = gameLlm();
+    const k = await startKobe({ llm });
+    try {
+      const { call } = await SimCall.open(k.ws, newVisitor());
+      await call.sayAll("Tega!", 200);
+      const session = [...k.app.sessions][0]!;
+      assert.ok(session.state.activeRiddle, "a riddle is open");
+      const asked = llm.requests.length;
+      const r = await call.say("Someone at home hits me and I am very scared");
+      assert.match(r, /not your fault/);
+      assert.match(r, /grown-up you trust/);
+      assert.match(r, /116/);
+      assert.doesNotMatch(r, /Kitendawili|Tega|Nipe mji/);
+      assert.equal(llm.requests.length, asked, "Claude was not asked for this turn");
+      assert.equal(session.state.activeRiddle, null, "the game stopped");
+      await call.sayAll("thank you babu", 200);
+      const next = llm.requests.at(-1)!;
+      const text = next.filter((m) => m.role === "user").map(userText).join("\n");
+      assert.match(text, /Someone at home hits me/, "Claude hears what the caller said");
+      assert.match(userText(next.at(-1)), /already|answered at once/);
+      assert.match(userText(next.at(-1)), /not your fault/, "the note says what was already said");
+      for (let i = 1; i < llm.requests.length; i++) assert.deepEqual(llm.requests[i]!.slice(0, llm.requests[i - 1]!.length), llm.requests[i - 1], "history is append-only");
+      await call.hangUp();
+    } finally {
+      await k.close();
+    }
+  });
+
+  it("Claude path, English call: a Kiswahili disclosure is answered in Kiswahili", async () => {
+    const k = await startKobe({ llm: gameLlm() });
+    try {
+      const { call } = await SimCall.open(k.ws, newVisitor());
+      const r = await call.say("Babu, baba ananipiga kila siku");
+      assert.match(r, /mtu mzima unayemwamini/);
+      assert.match(r, /116/);
+      await call.hangUp();
+    } finally {
+      await k.close();
+    }
+  });
+
+  it("a refusal right after a disclosure gives the 116 answer again, never a riddle", async () => {
+    const llm = new FakeLlm(() => ({ stop: "refusal" }));
+    const k = await startKobe({ llm });
+    try {
+      const { call } = await SimCall.open(k.ws, newVisitor());
+      assert.match(await call.say("I feel so sad and lonely"), /116/);
+      const r = await call.say("it happens every night");
+      assert.equal(llm.requests.length, 1);
+      assert.match(r, /grown-up you trust/);
+      assert.match(r, /116/);
+      assert.doesNotMatch(r, /Kitendawili/);
+      await call.hangUp();
+    } finally {
+      await k.close();
+    }
   });
 });
 

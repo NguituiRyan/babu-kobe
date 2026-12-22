@@ -28,11 +28,19 @@ export interface TurnContext {
 
 const has = (re: RegExp, n: string) => re.test(n);
 
+// Danger, abuse or deep sadness: always answered first, gently, with a grown-up and 116.
+// Kept apart by language, so the answer comes in the language the child used.
+const DISCLOSURE = {
+  dangerEn:
+    /\b(hits? me|hitting me|beats? me|beating me|hurts? me|hurting me|kicks? me|kicking me|slaps? me|slapping me|burns? me|touch(es|ed|ing)? me|abus(e|ed|es|ing)|not safe|unsafe|in danger|kill myself|want to die|wanna die|hurt myself|run away from home)\b/,
+  dangerSw:
+    /\b(ananipiga|wananipiga|anapiga(?! (simu|picha|kelele|mswaki|pasi|deki|ngoma|kengele|filimbi|mpira|hodi|makofi|chafya|miayo|magoti|mstari))|ananichapa|wananichapa|ananiumiza|wananiumiza|ananigusa|wananigusa|ananitishia|wananitishia|nataka kufa|nataka kujiua|najiumiza|sina usalama|niko hatarini|niko katika hatari)\b/,
+  sadEn: /\b(i am|im|i m|i feel|feel|feeling|so|very|really)\s+(sad|scared|afraid|frightened|lonely|alone|unhappy|worried)\b|\b(nobody loves me|no one loves me|crying|i cry)\b/,
+  sadSw: /\b(nina huzuni|nimehuzunika|naogopa|ninaogopa|nimeogopa|niko peke yangu|nalia|ninalia)\b/,
+};
+
 const R = {
-  // Danger, abuse or deep sadness: always answered first, gently, with a grown-up and 116.
-  danger:
-    /\b(hits? me|hitting me|beats? me|beating me|hurts? me|hurting me|touch(es|ed)? me|abus(e|ed|es|ing)|not safe|unsafe|kill myself|want to die|wanna die|hurt myself|run away from home|ananipiga|wananipiga|anapiga|ananiumiza|wananiumiza|ananigusa|nataka kufa|najiumiza|sina usalama|niko hatarini)\b/,
-  sad: /\b(i am|im|i m|i feel|feel|feeling|so|very|really)\s+(sad|scared|afraid|frightened|lonely|alone|unhappy|worried)\b|\b(nobody loves me|no one loves me|crying|i cry|nina huzuni|nimehuzunika|naogopa|ninaogopa|nimeogopa|niko peke yangu|nalia|ninalia)\b/,
+  sad: new RegExp(`${DISCLOSURE.sadEn.source}|${DISCLOSURE.sadSw.source}`),
   // What is Kobe? Answered truthfully, in character: a tortoise character with a computer voice.
   whatAreYou:
     /\b(ai|a i|artificial|akili bandia|robot|roboti|computer|kompyuta|machine|mashine|chat ?gpt|gpt|chat ?bot|bot|language model|llm|claude|anthropic|openai|programm?ed|program|programu|real person|a person|human|human being|binadamu|mtu halisi|wewe ni mtu|are you real|are you alive|who made you|who created you|who built you|nani alikutengeneza|nani alikuumba|aliyekutengeneza)\b/,
@@ -64,7 +72,8 @@ const R = {
   // Health and family troubles: comfort, never kept.
   health: /\b(hospital|hospitali|cancer|sick|very ill|mgonjwa|anaumwa|died|passed away|amefariki|alikufa)\b/,
   // "I'm scared of the dark forest" is about the story, not about home.
-  storyFear: /\b(of the|of that|the forest|the dark|in the story|fisi|hyena|msitu|giza|hadithi)\b/,
+  // Only the story's own fears: "scared of the man next door" is not about the story.
+  storyFear: /\b(the forest|dark forest|the dark|in the story|this story|the story|fisi|hyena|msitu|giza|hadithi)\b/,
 };
 
 const pakawa = (n: string) => /pa ?ka ?[wu]a|packawa|pakaua|pakava/.test(n.replace(/\s+/g, " ")) || n.replace(/\s/g, "").includes("pakawa");
@@ -98,6 +107,31 @@ export const whatIAm = (lang: Lang) =>
   lang === "sw"
     ? "Hehehe! Mimi ni Babu Kobe, kobe msimulizi anayeishi ndani ya simu. Mimi si mtu: kompyuta hunipa sauti yangu, na vitendawili na hadithi ni zangu kukupa. Haya, nikupe kitendawili? Kitendawili!"
     : "Hehehe! I am Babu Kobe, a storytelling tortoise who lives in the telephone. I am not a person: a computer gives me my voice, and the riddles and stories are mine to share. Now, shall I give you a riddle? Kitendawili!";
+
+export interface Disclosure {
+  kind: "danger" | "sad";
+  /** The language the child used for it, so the answer comes back in that language. */
+  lang: Lang;
+}
+
+/**
+ * Does this caller utterance say someone hurts them, they are in danger, or
+ * they are very sad or scared? Fear of the story ("I'm scared of the dark
+ * forest") does not count. `fallback` is the call's language, for mixed speech.
+ */
+export function disclosureIn(text: string, fallback: Lang): Disclosure | null {
+  const n = normalize(text);
+  if (!n) return null;
+  const pick = (en: boolean, sw: boolean): Lang => (sw && !en ? "sw" : en && !sw ? "en" : fallback);
+  const dEn = DISCLOSURE.dangerEn.test(n);
+  const dSw = DISCLOSURE.dangerSw.test(n);
+  if (dEn || dSw) return { kind: "danger", lang: pick(dEn, dSw) };
+  if (has(R.storyFear, n)) return null;
+  const sEn = DISCLOSURE.sadEn.test(n);
+  const sSw = DISCLOSURE.sadSw.test(n);
+  if (sEn || sSw) return { kind: "sad", lang: pick(sEn, sSw) };
+  return null;
+}
 
 /** For a child in danger or very sad: kind, short, a grown-up they trust, and Kenya's free child helpline. */
 export const safetyLine = (lang: Lang, danger: boolean) =>
@@ -135,13 +169,17 @@ export class OfflineBrain {
     }
     if (!n) return t("Eh? My old ears did not catch that. A riddle, or a story?", "Eh? Masikio yangu ya zamani hayakusikia. Kitendawili au hadithi?");
 
-    // A child who is in danger or very sad comes before every game.
-    if (has(R.danger, n)) return safetyLine(s.lang, true);
+    // A child who is in danger or very sad comes before every game, and stops it.
+    const disclosed = disclosureIn(n, s.lang);
+    if (disclosed) {
+      s.activeRiddle = null;
+      s.lastRiddle = null;
+      return safetyLine(disclosed.lang, disclosed.kind === "danger");
+    }
     if (has(R.sad, n) && has(R.storyFear, n)) {
       const ask = s.memory.story.awaitingChoice ? ` ${t("Which way shall we go: one, or two?", "Tupite njia ipi: moja, au mbili?")}` : "";
       return t(`Do not worry, mjukuu wangu. This story ends kindly, I promise, and Babu Kobe is right here with you.${ask}`, `Usijali, mjukuu wangu. Hadithi hii inaisha vizuri, nakuahidi, na Babu Kobe yuko hapa nawe.${ask}`);
     }
-    if (has(R.sad, n)) return safetyLine(s.lang, false);
     if (has(R.health, n) && !s.activeRiddle) {
       return t(
         "Pole sana, mjukuu wangu. That is heavy news to carry, and I hope they feel better soon. A grown-up you trust can help you carry it too. Shall I tell you a gentle story while you wait?",

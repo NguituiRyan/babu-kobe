@@ -19,7 +19,7 @@ import type { Bus } from "../events.ts";
 import { CHAPTERS } from "../game/story.ts";
 import { DEFAULT_TZ, zonedParts } from "../game/when.ts";
 import { echoable, type ContentBlockParam, type Llm, type LlmStream, type MessageParam, type ToolResultBlockParam, type ToolUseBlock } from "../agent/llm.ts";
-import { OfflineBrain, type TurnInput } from "../agent/offline.ts";
+import { OfflineBrain, disclosureIn, safetyLine, type Disclosure, type TurnInput } from "../agent/offline.ts";
 import type { CallHost, CallState } from "../kobe/call.ts";
 import { bedtimeGoodbye, dropLeadingMurmur, nudgeLine, openingDecided, refusalSteer, sleepyGoodbye, thinkingFiller, toolFiller, unheardRest } from "../kobe/lines.ts";
 import { addNote, greetingFor, memoryBrief, memoryView, pendingCallback } from "../kobe/memory.ts";
@@ -131,6 +131,9 @@ export class KobeSession implements CallHost {
   private wrapUpSent = false;
   private recentLines: string[] = [];
   private seenInfo = new Set<string>();
+  /** Caller turns so far, and the last one in which the caller said they were hurt, in danger or very sad. */
+  private callerTurns = 0;
+  private disclosure: (Disclosure & { turn: number }) | null = null;
 
   constructor(private deps: SessionDeps) {
     this.store = deps.store;
@@ -495,6 +498,14 @@ export class KobeSession implements CallHost {
       this.wrapUpSent = true;
       notes.push("<system_note>About nine minutes have passed. It is nearly bedtime: finish what you are doing and start a warm goodbye.</system_note>");
     }
+    // A child who says they are hurt, in danger or very sad is answered by code, before any brain or game.
+    const heard = callerWords(inputs);
+    if (heard) this.callerTurns++;
+    const disclosed = heard ? disclosureIn(heard, this.state.lang) : null;
+    if (disclosed) {
+      await this.safetyTurn(disclosed, inputs, notes);
+      return this.afterTurn();
+    }
     const llm = this.deps.llm;
     if (llm && this.claudeTurns < MAX_CLAUDE_TURNS && (this.deps.allowClaude?.() ?? true)) {
       this.claudeTurns++;
@@ -519,10 +530,35 @@ export class KobeSession implements CallHost {
     this.afterTurn();
   }
 
-  /** One caller turn with Claude: up to MAX_ROUNDS model requests with tool calls between them. */
-  private async claudeTurn(llm: Llm, inputs: TurnInput[], notes: string[]): Promise<ClaudeOutcome> {
-    const transport = this.deps.transport;
-    const lang = () => this.state.lang;
+  /**
+   * The caller said someone hurts them, they are in danger, or they are very
+   * sad or scared. The line speaks Kobe's fixed safety words at once (kind
+   * words, a grown-up they trust, 116) in the language the child used, and the
+   * game stops. Claude is not asked this turn; it hears the caller's words now
+   * and, on its next turn, a note saying what was already said.
+   */
+  private async safetyTurn(d: Disclosure, inputs: TurnInput[], notes: string[]) {
+    const s = this.state;
+    s.activeRiddle = null;
+    s.lastRiddle = null;
+    this.disclosure = { ...d, turn: this.callerTurns };
+    const line = safetyLine(d.lang, d.kind === "danger");
+    if (this.deps.llm) {
+      this.appendUser(this.userBlocks(inputs, notes));
+      this.notes.push(
+        `<system_note>The caller's words sounded like a child who is ${d.kind === "danger" ? "being hurt or is in danger" : "very sad or scared"}, so the line answered at once, in your voice, with your fixed safety words: "${line}" Do not repeat them. The riddle game is stopped. Continue gently: listen, be kind and brief, never ask for details of what happened, remind them of a grown-up they trust and the free helpline one one six if it fits, and offer a gentle story only if they want one.</system_note>`,
+      );
+    }
+    this.lastFull = line;
+    this.unheard = null;
+    const spoken = await this.speak(line);
+    if (this.ended) return;
+    this.flushTranscript(spoken, spoken.length < line.length);
+    if (spoken === line) this.lastKobe = line;
+  }
+
+  /** The next user turn for Claude: call context (first turn only), any backup note, notes, then the caller's input. */
+  private userBlocks(inputs: TurnInput[], notes: string[]): ContentBlockParam[] {
     const blocks: ContentBlockParam[] = [];
     if (this.freshConversation) {
       blocks.push({ type: "text", text: this.contextText() });
@@ -532,7 +568,14 @@ export class KobeSession implements CallHost {
     this.backupNote = null;
     for (const n of notes) blocks.push({ type: "text", text: n });
     for (const i of inputs) blocks.push({ type: "text", text: inputText(i) });
-    this.appendUser(blocks);
+    return blocks;
+  }
+
+  /** One caller turn with Claude: up to MAX_ROUNDS model requests with tool calls between them. */
+  private async claudeTurn(llm: Llm, inputs: TurnInput[], notes: string[]): Promise<ClaudeOutcome> {
+    const transport = this.deps.transport;
+    const lang = () => this.state.lang;
+    this.appendUser(this.userBlocks(inputs, notes));
 
     const turnStart = Date.now();
     const times: TurnTiming = { callId: this.state.callId, firstSoundMs: null, filler: null, claudeFirstTextMs: null, rounds: [] };
@@ -684,7 +727,13 @@ export class KobeSession implements CallHost {
 
       if (result.stopReason === "refusal") {
         // Declined (after any server-side fallback). Don't echo the declined turn; steer away kindly.
-        const line = refusalSteer(lang(), Boolean(segment.trim()));
+        // Never towards a game when the child has just said they are hurt or very sad: the safety words again.
+        const d = disclosureIn(callerWords(inputs), lang()) ?? (this.disclosure && this.callerTurns - this.disclosure.turn <= 3 ? this.disclosure : null);
+        if (d) {
+          this.state.activeRiddle = null;
+          this.state.lastRiddle = null;
+        }
+        const line = d ? safetyLine(d.lang, d.kind === "danger") : refusalSteer(lang(), Boolean(segment.trim()));
         if (live()) send(segment.trim() ? ` ${line}` : line);
         spoken = join(spoken, line);
         substantive = true;
@@ -882,6 +931,14 @@ export class KobeSession implements CallHost {
 }
 
 const join = (a: string, b: string) => (a && b ? `${a.trimEnd()} ${b.trimStart()}` : a + b);
+
+/** What the caller said this turn (speech only). */
+const callerWords = (inputs: TurnInput[]) =>
+  inputs
+    .filter((i): i is Extract<TurnInput, { kind: "speech" }> => i.kind === "speech")
+    .map((i) => i.text)
+    .join(" ")
+    .trim();
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 function inputText(i: TurnInput): string {
