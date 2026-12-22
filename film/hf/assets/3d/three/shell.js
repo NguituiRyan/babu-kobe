@@ -8,6 +8,7 @@ import { THREE, W, H, PAL, rng, smooth, seg, ease, lerp, col, loadJSON, fontsRea
 
 const A = new THREE.Vector3(1.05, 0.68, 1.3);           // shell radii (x width, y dome, z length; the head is toward +z)
 const SHOT32 = 6.3;                                      // film 125.9 - 119.6
+const WORD_AT = [2.4, 3.2, 4.0];                         // 'surname' 122.0, 'school' 122.8, 'address' 123.6 (film s) - 119.6
 
 function seeds() {
   const S = [], r = THREE.MathUtils.degToRad;
@@ -178,14 +179,14 @@ export async function build(canvas, opts = {}) {
     const T = mode === "carve" ? t : SHOT32 + t, focus = cam(T);
     if (mode === "carve") {
       marks.forEach((m, i) => { const k = seg(t, 0.3 + i * 0.18, 0.45, ease.p2io); m.d.mesh.material.uniforms.reveal.value = k; m.d.mesh.material.uniforms.alpha.value = 1; placeLabel(labels[i], 0.85 * seg(t, 0.45 + i * 0.18, 0.4, ease.p3o)); });
-      words.forEach((w, i) => {
-        const u = w.d.mesh.material.uniforms, s = 1.8 + i * 0.12;
-        u.reveal.value = 0.44 * seg(t, s, 0.75, ease.p3o) * (1 - 0.18 * Math.max(0, Math.sin((t - s) * 23 + i)) * seg(t, s + 0.3, 0.4));
-        u.jitter.value = seg(t, 2.45, 0.35); u.alpha.value = 1 - seg(t, 2.8, 0.14, ease.linear);
+      words.forEach((w, i) => {                                // each word on its narration word, crumbling 0.8 s later
+        const u = w.d.mesh.material.uniforms, s = WORD_AT[i], c = s + 0.8;
+        u.reveal.value = 0.44 * seg(t, s, 0.6, ease.p3o) * (1 - 0.18 * Math.max(0, Math.sin((t - s) * 23 + i)) * seg(t, s + 0.3, 0.4));
+        u.jitter.value = seg(t, c - 0.3, 0.3); u.alpha.value = 1 - seg(t, c, 0.14, ease.linear);
       });
       const a = sand.geo.attributes, pts = sand.pts, sandC = col(PAL.sand), creamC = col(PAL.cream);
       pts.forEach((q, i) => {
-        const w = words[q.k], rev = 0.44, live = q.u < rev, dt = t - 2.8 - q.r4 * 0.12;
+        const rev = 0.44, live = q.u < rev, dt = t - (WORD_AT[q.k] + 0.8) - q.r4 * 0.12;
         let x = q.p0.x, y = q.p0.y, z = q.p0.z, al = 0;
         if (live && dt > 0) {
           const out = new THREE.Vector3(q.p0.x, 0, q.p0.z).normalize();
